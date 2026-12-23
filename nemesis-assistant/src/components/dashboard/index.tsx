@@ -1,6 +1,4 @@
-import { ComponentProps } from "react";
 import { useGlobalState } from "../../store/game-store";
-import { Displayer } from "../displayer";
 import cls from "./index.module.css";
 import { useTranslation } from "react-i18next";
 import { CharacterClasses } from "../../engine/players";
@@ -23,54 +21,34 @@ export const Dashboard = () => {
   const { t } = useTranslation();
 
   return (
-    <div className={cls.container}>
-      <div>
-        <Displayer>
-          {players.map((player) => {
-            if (!player) return;
+    <ul className={cls.container}>
+      {players.map((player) => {
+        if (!player) return null;
 
-            const portrait = player.character
-              ? CHARACTER_IMAGES[player.character]
-              : undefined;
-            const className = t("characters." + player.character);
+        const portrait = player.character
+          ? CHARACTER_IMAGES[player.character]
+          : undefined;
+        const className = t("characters." + player.character);
 
-            return (
-              <Displayer className={cls.summary} key={player.id}>
-                <div className={cls.portraitWrapper}>
-                  {portrait ? (
-                    <img
-                      src={portrait}
-                      alt={className}
-                      className={cls.portrait}
-                    />
-                  ) : (
-                    <div className={cls.portraitPlaceholder} aria-hidden="true">
-                      {className.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-                <div className={cls.info}>
-                  <Paragraph>
-                    {t("characters.name")}: {player.name}
-                  </Paragraph>
-                  <Paragraph>
-                    {t("characters.class")}: {className}
-                  </Paragraph>
-                  <Paragraph>
-                    {t("characters.knowledge")}: {player.knowledge}
-                  </Paragraph>
-                </div>
-              </Displayer>
-            );
-          })}
-        </Displayer>
-      </div>
-    </div>
+        return (
+          <li className={cls.summary} key={player.id}>
+            <div className={cls.portraitWrapper}>
+              {portrait ? (
+                <img src={portrait} alt="" className={cls.portrait} />
+              ) : (
+                <span className={cls.portraitPlaceholder} aria-hidden="true">
+                  {className.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className={cls.info}>
+              <p>{t("characters.name")}: {player.name}</p>
+              <p>{t("characters.class")}: {className}</p>
+              <p>{t("characters.knowledge")}: {player.knowledge}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
-};
-
-type ParagraphProps = ComponentProps<"p">;
-
-export const Paragraph = (p: ParagraphProps) => {
-  return <p className={cls.paragraph}>{p.children}</p>;
 };

@@ -1,6 +1,5 @@
 .container {
   display: grid;
-  flex: 1 0 auto;
   place-items: center;
   container-type: inline-size;
   padding: clamp(0.5rem, 2.5vw, 2rem);

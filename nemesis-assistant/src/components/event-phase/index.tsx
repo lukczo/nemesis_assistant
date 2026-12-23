@@ -1,0 +1,135 @@
+import { useEffect, useRef } from "react";
+import clsx from "clsx";
+import { useTranslation } from "react-i18next";
+import { EVENT_PHASE_ORDER } from "../../engine/round";
+import { useGameStore } from "../../store/game-store";
+import { Button } from "../button";
+import { PowerPanel } from "../power-panel";
+import cls from "./index.module.css";
+
+export const EventPhase = () => {
+  const { t } = useTranslation();
+  const { roundNumber, eventStep: step, eventStepResult: result } = useGameStore((state) => state.round);
+  const timeSpace = useGameStore((state) => state.timers.timeSpace);
+  const resolveEventStep = useGameStore((state) => state.resolveEventStep);
+  const continueEventStep = useGameStore((state) => state.continueEventStep);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, [step, result]);
+
+  if (!step) return null;
+
+  const stepIndex = EVENT_PHASE_ORDER.indexOf(step);
+  const timeResult = result?.step === "time-track" ? result : null;
+  const colonyResult = result?.step === "colony-development" ? result : null;
+
+  return (
+    <div className={cls.wizard}>
+      <section className={cls.panel} aria-labelledby="event-step-heading">
+        <div className={cls.header}>
+          <span>{t("timeTrack.round", { round: roundNumber })}</span>
+          <span>{t("eventPhase.progress", { step: stepIndex + 1, total: EVENT_PHASE_ORDER.length })}</span>
+        </div>
+        <ol className={cls.steps} aria-label={t("eventPhase.title") ?? undefined}>
+          {EVENT_PHASE_ORDER.map((id, index) => (
+            <li
+              key={id}
+              aria-current={id === step ? "step" : undefined}
+              aria-label={t(`eventPhase.steps.${id}`) ?? undefined}
+              className={index < stepIndex ? cls.completed : undefined}
+            >
+              {index + 1}
+            </li>
+          ))}
+        </ol>
+        <h2 id="event-step-heading" ref={heading} tabIndex={-1}>{t(`eventPhase.steps.${step}`)}</h2>
+        {step === "css-launch" && <p>{t("eventPhase.cssReminder")}</p>}
+        {step === "time-track" && (
+          timeResult ? (
+            <div className={cls.result} role="status">
+              <p>{t("eventPhase.timeAdvanced", { field: timeSpace })}</p>
+              <ul className={cls.checklist}>
+                {timeResult.events.map((event) => {
+                  if (event.type === "power_drop") {
+                    return <li key={event.type}>{t("eventPhase.powerDrop", { zone: t(`powerZones.${event.droppedZone}.name`), token: event.droppedTokenId })}</li>;
+                  }
+                  if (event.type === "self_destruct_red") {
+                    return <li key={event.type}>{t("eventPhase.selfDestructRed")}</li>;
+                  }
+                  return null;
+                })}
+                {timeResult.isolationOpened && <li>{t("eventPhase.isolationOpened")}</li>}
+                {timeResult.events.length === 0 && !timeResult.isolationOpened && <li>{t("eventPhase.noTimeEffects")}</li>}
+              </ul>
+            </div>
+          ) : <p>{t("timeTrack.field", { field: timeSpace })}</p>
+        )}
+        {step === "alien-attacks" && (
+          <ul className={cls.checklist}>
+            <li>{t("eventPhase.attacks.target")}</li>
+            <li>{t("eventPhase.attacks.card")}</li>
+            <li>{t("eventPhase.attacks.darkness")}</li>
+          </ul>
+        )}
+        {step === "fire-damage" && <p>{t("eventPhase.fireReminder")}</p>}
+        {step === "event-card" && (
+          <ol className={cls.instructions}>
+            <li>{t("eventPhase.card.movement")}</li>
+            <li>{t("eventPhase.card.effect")}</li>
+          </ol>
+        )}
+        {step === "colony-development" && (
+          colonyResult ? (
+            <div className={cls.result} role="status">
+              {colonyResult.drawnToken ? (
+                <>
+                  <p>{t("eventPhase.colony.drawn", {
+                    token: t(colonyResult.drawnToken === "blank" ? "eventPhase.colony.blank" : `stalkers.${colonyResult.drawnToken}`),
+                  })}</p>
+                  <p>{t(`eventPhase.colony.effects.${colonyResult.drawnToken}`)}</p>
+                </>
+              ) : <p>{t("colony.empty_bag")}</p>}
+            </div>
+          ) : <p>{t("eventPhase.colony.reminder")}</p>
+        )}
+        <div className={cls.actions}>
+          {step === "time-track" && !timeResult ? (
+            <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.moveTime")}</Button>
+          ) : step === "colony-development" && !colonyResult ? (
+            <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.colony.draw")}</Button>
+          ) : (
+            <Button type="button" onClick={() => continueEventStep(step)}>
+              {step === "colony-development"
+                ? t("eventPhase.startRound", { round: roundNumber + 1 })
+                : t("next")}
+            </Button>
+          )}
+        </div>
+      </section>
+      {step === "event-card" && <PowerPanel />}
+    </div>
+  );
+};
+
+export const EndGameNotice = () => {
+  const { t } = useTranslation();
+  const reason = useGameStore((state) => state.round.endGameReason);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  return (
+    <div className={cls.wizard}>
+      <section className={clsx(cls.panel, cls.endGame)} aria-labelledby="end-game-heading">
+        <h2 id="end-game-heading" ref={heading} tabIndex={-1}>
+          {reason ? t(`eventPhase.endGame.reasons.${reason}`) : t("eventPhase.endGame.title")}
+        </h2>
+        <p>{t("eventPhase.endGame.followup")}</p>
+      </section>
+    </div>
+  );
+};

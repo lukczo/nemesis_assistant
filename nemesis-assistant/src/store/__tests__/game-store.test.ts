@@ -198,6 +198,68 @@ describe("game store", () => {
     expect(useGameStore.getState()).toMatchObject({ power, timers: beforeAdvance.timers, round: beforeAdvance.round });
   });
 
+  it("keeps the resolved time and colony steps visible until confirmation without applying them twice", async () => {
+    const { updateGame, startEventPhase, continueEventStep, resolveEventStep, undo } = useGameStore.getState();
+    updateGame({ power: createInitialPowerState(() => 0.99), bag: ["larva"] });
+    startEventPhase();
+    continueEventStep("css-launch");
+    continueEventStep("time-track");
+    expect(useGameStore.getState().round.eventStep).toBe("time-track");
+
+    resolveEventStep("time-track");
+    resolveEventStep("time-track");
+    expect(useGameStore.getState().timers.timeSpace).toBe(14);
+    expect(useGameStore.getState().round.eventStepResult).toEqual({
+      step: "time-track",
+      events: [{ type: "power_drop", droppedZone: "S-02", droppedTokenId: 2 }],
+      isolationOpened: false,
+    });
+    continueEventStep("time-track");
+    continueEventStep("time-track");
+    expect(useGameStore.getState().round.eventStep).toBe("alien-attacks");
+    expect(useGameStore.getState().round.eventStepResult).toBeUndefined();
+    continueEventStep("alien-attacks");
+    continueEventStep("fire-damage");
+    continueEventStep("event-card");
+
+    resolveEventStep("colony-development", () => 0);
+    resolveEventStep("colony-development", () => 0);
+    expect(useGameStore.getState().bag).toEqual(["adult"]);
+    expect(useGameStore.getState().round).toMatchObject({
+      eventStep: "colony-development",
+      roundNumber: 1,
+      eventStepResult: { step: "colony-development", drawnToken: "larva" },
+    });
+    const saved = data.get("nemesis-lockdown-assistant:v1") ?? "";
+    useGameStore.getState().resetGame();
+    data.set("nemesis-lockdown-assistant:v1", saved);
+    await useGameStore.persist.rehydrate();
+    continueEventStep("colony-development");
+    expect(useGameStore.getState().round).toMatchObject({ phase: "player-phase", roundNumber: 2 });
+    expect(useGameStore.getState().bag).toEqual(["adult"]);
+    undo();
+    expect(useGameStore.getState().round.eventStepResult).toEqual({
+      step: "colony-development", drawnToken: "larva",
+    });
+    undo();
+    expect(useGameStore.getState().bag).toEqual(["larva"]);
+    expect(useGameStore.getState().round.eventStepResult).toBeUndefined();
+  });
+
+  it("records an empty colony step so the next round can start", () => {
+    const { updateGame, continueEventStep, resolveEventStep } = useGameStore.getState();
+    updateGame({
+      round: { ...createInitialRoundState(), phase: "event-phase", eventStep: "colony-development" },
+      bag: [],
+    });
+    resolveEventStep("colony-development");
+    expect(useGameStore.getState().round.eventStepResult).toEqual({
+      step: "colony-development", drawnToken: null,
+    });
+    continueEventStep("colony-development");
+    expect(useGameStore.getState().round.roundNumber).toBe(2);
+  });
+
   it("ends the game immediately when the time token leaves the alarm space", () => {
     const { updateGame, startEventPhase, nextEventStep, undo } = useGameStore.getState();
     const timers = { ...createInitialTimersState(), timeSpace: 7, alarmProcedureSpace: 7, isolationOpen: true };

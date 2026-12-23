@@ -50,8 +50,12 @@ export function abortSelfDestruct(state: TimersState): TimersState {
   return { ...state, selfDestruct: { status: "inactive" } };
 }
 
+export function getAlarmProcedureSpace(timeSpace: number): number {
+  return Math.floor(timeSpace / 2);
+}
+
 export function activateAlarmProcedure(state: TimersState): TimersState {
-  return { ...state, alarmProcedureSpace: Math.floor(state.timeSpace / 2), isolationOpen: true };
+  return { ...state, alarmProcedureSpace: getAlarmProcedureSpace(state.timeSpace), isolationOpen: true };
 }
 
 export function openMainGate(state: TimersState): TimersState {

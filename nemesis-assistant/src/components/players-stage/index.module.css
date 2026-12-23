@@ -1,29 +1,94 @@
+.title {
+  color: #ff916f;
+  font-size: clamp(1.55rem, 4vw, 2.5rem);
+  font-weight: bold;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100%;
+  gap: 0.75rem;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.carousel,
+.carousel > :global(.carousel-slider),
+.carousel :global(.slider-wrapper),
+.carousel :global(.slide) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.carousel :global(.slider-wrapper) {
+  margin: 0;
+}
+
+/* The selected slide sets the minimum height while the other can still scroll into view. */
+.carousel :global(.slide:not(.selected)) {
+  contain: size;
+}
+
 .tile {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 10rem - 100px);
-  background: linear-gradient(
-    0deg,
-    rgba(255, 87, 51, 0.1) 0%,
-    rgba(17, 17, 17, 0) 100%
-  );
-  border-radius: 4px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #101923;
+  border: 1px solid #354657;
+  border-radius: 0.65rem;
+}
+
+.tile h2 {
+  padding-inline: 2.75rem;
   color: var(--warning-yellow);
-  overflow-y: auto;
+  font-weight: bold;
 }
 
-.tile > div:nth-child(2) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 0 5px;
+.carousel :global(.carousel-slider .control-arrow) {
+  top: 0.45rem;
+  bottom: auto;
+  min-width: 44px;
+  min-height: 44px;
+  opacity: 0.85;
 }
 
-.left-edge {
-  padding-left: 25%;
+.controls {
+  width: 100%;
+  min-width: 0;
 }
 
-.right-edge {
-  padding-right: 25%;
+.controls button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  color: #a7e4ff;
+  background: #111f2a;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.controls button:disabled {
+  color: #a8b1bb;
+}
+
+.controls button:focus-visible,
+.carousel :global(.control-arrow):focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: -2px;
+}
+
+@media (min-width: 44rem) {
+  .panels {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }

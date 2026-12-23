@@ -1,4 +1,5 @@
 .circle {
+  justify-self: center;
   display: inline-block;
   background-color: transparent;
   color: white;

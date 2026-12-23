@@ -1,5 +1,5 @@
 {
-  "finish_round": "Zakończ runde",
+  "finish_round": "Koniec rundy / Faza wydarzeń",
   "translated_paragraph": "Przetlumaczymy ten paragraf - jak to bedzie po angielsku?",
   "test_page": "To strona testowa",
   "change_language": "Zmień język",
@@ -41,7 +41,116 @@
   },
   "players_stage": {
     "title": "Faza Graczy",
-    "draw_stalker": "Losuj Nocnego Łowcę"
+    "draw_stalker": "Losuj Nocnego Łowcę",
+    "players": "Gracze",
+    "carouselItem": "Panel"
+  },
+  "powerZones": {
+    "S-01": { "name": "Sektor S-01" },
+    "S-02": { "name": "Sektor S-02" },
+    "S-03": { "name": "Sektor S-03" },
+    "elevator": { "name": "Winda" }
+  },
+  "rooms": {
+    "backup-power": { "name": "Zasilanie awaryjne" },
+    "main-gate": { "name": "Brama główna" },
+    "isolation": { "name": "Izolatka" },
+    "nest": { "name": "Gniazdo" }
+  },
+  "powerPanel": {
+    "title": "Zasilanie",
+    "token": "Żeton {{id}}",
+    "zoneStatus": "{{zone}}, żeton {{id}}, {{status}}",
+    "powered": "Zasilanie aktywne",
+    "dark": "Ciemność",
+    "turnOffQuestion": "Wyłączyć zasilanie w tej strefie?",
+    "turnOnQuestion": "Włączyć zasilanie w tej strefie?",
+    "turnOff": "Wyłącz zasilanie",
+    "turnOn": "Włącz zasilanie",
+    "cancel": "Anuluj",
+    "restore": "Przywróć zasilanie",
+    "assignmentHint": "Wybierz żeton dla każdej strefy. Zmiana numeru zamienia miejscami dwa żetony.",
+    "restored": "Przywrócono zasilanie awaryjne",
+    "tokensReset": "Zresetowano żetony zasilania. Żetony 1–2 są aktywne, a 3–4 są wyłączone.",
+    "tokensKept": "Żetony zachowały stan zasilania po przeniesieniu.",
+    "timeFlipped": "Żeton czasu odwrócono na niebieską stronę.",
+    "timeAlreadyBlue": "Żeton czasu był już na niebieskiej stronie."
+  },
+  "timeTrack": {
+    "title": "Tor czasu",
+    "round": "Runda {{round}}",
+    "field": "Pole czasu {{field}}",
+    "red": "Czerwony · Zasilanie awaryjne nieaktywne",
+    "blue": "Niebieski · Zasilanie awaryjne aktywne",
+    "selfDestruct": "Autodestrukcja",
+    "inactive": "Nieaktywna",
+    "selfDestruct_yellow": "Żółta strona · Pole czasu {{field}}",
+    "selfDestruct_red": "Czerwona strona · Nieodwracalna · Pole czasu {{field}}",
+    "startSelfDestruct": "Uruchom autodestrukcję",
+    "abortSelfDestruct": "Przerwij autodestrukcję",
+    "selfDestructHelpLabel": "Autodestrukcja – jak działa",
+    "selfDestructHelp": "Żółty żeton kładzie się 3 pola w stronę zera, np. z pola czasu 14 na 11. Zostaje tam, aż dotrze do niego żeton czasu. Gdy żetony spotkają się przed polem 0, autodestrukcja staje się nieodwracalna i otwiera się Brama główna. Czerwony żeton wyznacza pole zniszczenia bazy 3 pola dalej lub na polu 0, jeśli jest bliżej.",
+    "alarm": "Procedura alarmowa",
+    "alarmPreview": "Po aktywacji · Pole czasu {{field}}",
+    "alarmActive": "Aktywna · Pole czasu {{field}}",
+    "activateAlarm": "Aktywuj procedurę",
+    "alarmHelpLabel": "Procedura alarmowa – jak działa",
+    "alarmHelp": "Po aktywacji podziel aktualny numer pola czasu przez 2 i zaokrąglij w dół. Z pola czasu 15 Procedura alarmowa trafia na 7. Izolatka otwiera się od razu, a gra kończy się, gdy żeton czasu opuści wyznaczone pole.",
+    "open": "Otwarta",
+    "closed": "Zamknięta"
+  },
+  "eventPhase": {
+    "title": "Faza wydarzeń",
+    "progress": "Krok {{step}} z {{total}}",
+    "steps": {
+      "css-launch": "Kapsuły SWC",
+      "time-track": "Tor czasu i zasilanie",
+      "alien-attacks": "Ataki Nocnych Łowców",
+      "fire-damage": "Skutki pożarów",
+      "event-card": "Karta wydarzenia",
+      "colony-development": "Kolonia Nocnych Łowców"
+    },
+    "cssReminder": "Sprawdź żeton SWC pod aktualnym polem czasu. Jeśli jest, odkryj go i rozpatrz wystrzał lub powrót postaci na fizycznej planszy.",
+    "moveTime": "Przesuń czas o 1 pole",
+    "timeAdvanced": "Żeton czasu przesunięto na pole {{field}}.",
+    "powerDrop": "Spadek zasilania! {{zone}} przechodzi w ciemność (żeton {{token}}).",
+    "selfDestructRed": "Autodestrukcja przeszła na czerwoną stronę. Brama główna jest otwarta!",
+    "isolationOpened": "Izolatka została otwarta.",
+    "noTimeEffects": "Zasilanie i timery bez zmian.",
+    "attacks": {
+      "target": "Wybierz postać w pomieszczeniu Łowcy z najmniejszą liczbą kart akcji na ręce. Remis rozstrzyga kolejność graczy.",
+      "card": "Dobierz kartę ataku i rozpatrz ją, jeśli symbol pasuje do atakującego Łowcy.",
+      "darkness": "W ciemności rozpatrz też dodatkowy efekt z ramki „W ciemności”."
+    },
+    "fireReminder": "Zadaj 1 obrażenie każdemu Nocnemu Łowcy w pomieszczeniu z pożarem.",
+    "card": {
+      "movement": "Najpierw rozpatrz ruch Łowców. Wejście do korytarza technicznego usuwa figurkę z planszy i zwraca żeton tego rodzaju do worka. Zamknięte drzwi zostają zniszczone, a Łowcy nie przechodzą.",
+      "effect": "Następnie rozpatrz efekt karty i, jeśli dotyczy, ramkę „W ciemności”."
+    },
+    "colony": {
+      "draw": "Wylosuj żeton kolonii",
+      "reminder": "Wylosuj 1 żeton z worka i rozpatrz jego efekt.",
+      "drawn": "Wylosowano: {{token}}",
+      "blank": "Pusty żeton",
+      "effects": {
+        "larva": "Usunięto żeton Larwy i dodano żeton Dorosłego osobnika do worka.",
+        "creeper": "Usunięto żeton Pełzacza i dodano żeton Reproduktora do worka.",
+        "blank": "Pusty żeton wrócił do worka. Dodano żeton Dorosłego osobnika.",
+        "adult": "Żeton wrócił do worka. Rozpatrz rzuty na szmery na planszy.",
+        "breeder": "Żeton wrócił do worka. Rozpatrz rzuty na szmery na planszy.",
+        "queen": "Żeton pozostaje w worku. Sprawdź Gniazdo i rozpatrz efekt Królowej na planszy."
+      }
+    },
+    "startRound": "Rozpocznij rundę {{round}}",
+    "endGame": {
+      "title": "Koniec gry",
+      "followup": "Rozpatrz zakończenie gry na fizycznej planszy.",
+      "reasons": {
+        "alarm_procedure": "Żeton czasu opuścił pole Procedury alarmowej.",
+        "time_expired": "Żeton czasu dotarł do ostatniego pola toru.",
+        "base_destroyed": "Autodestrukcja zniszczyła bazę."
+      }
+    }
   },
   "colony": {
     "manage": "Zarządzaj kolonią",

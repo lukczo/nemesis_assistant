@@ -1,5 +1,5 @@
 {
-  "finish_round": "Finish round",
+  "finish_round": "End round / Event Phase",
   "translated_paragraph": "We are going to translate this paragraph - how will it be in Polish?",
   "test_page": "this is a test page",
   "change_language": "Change language",
@@ -39,8 +39,117 @@
     }
   },
   "players_stage": {
-    "title": "Players Stage",
-    "draw_stalker": "Draw Stalker"
+    "title": "Player Phase",
+    "draw_stalker": "Draw Stalker",
+    "players": "Players",
+    "carouselItem": "Panel"
+  },
+  "powerZones": {
+    "S-01": { "name": "Sector S-01" },
+    "S-02": { "name": "Sector S-02" },
+    "S-03": { "name": "Sector S-03" },
+    "elevator": { "name": "Elevator" }
+  },
+  "rooms": {
+    "backup-power": { "name": "Backup Power Supply" },
+    "main-gate": { "name": "Main Gate" },
+    "isolation": { "name": "Isolation Room" },
+    "nest": { "name": "Nest" }
+  },
+  "powerPanel": {
+    "title": "Power",
+    "token": "Token {{id}}",
+    "zoneStatus": "{{zone}}, token {{id}}, {{status}}",
+    "powered": "Powered",
+    "dark": "In darkness",
+    "turnOffQuestion": "Switch off power in this zone?",
+    "turnOnQuestion": "Switch on power in this zone?",
+    "turnOff": "Switch off power",
+    "turnOn": "Switch on power",
+    "cancel": "Cancel",
+    "restore": "Restore power",
+    "assignmentHint": "Choose a token for each zone. Changing a number swaps the two tokens.",
+    "restored": "Backup power restored",
+    "tokensReset": "Power tokens were reset. Tokens 1–2 are active and tokens 3–4 are inactive.",
+    "tokensKept": "The reassigned tokens kept their power status.",
+    "timeFlipped": "The time token flipped to its blue side.",
+    "timeAlreadyBlue": "The time token was already on its blue side."
+  },
+  "timeTrack": {
+    "title": "Time Track",
+    "round": "Round {{round}}",
+    "field": "Time space {{field}}",
+    "red": "Red · Backup power inactive",
+    "blue": "Blue · Backup power active",
+    "selfDestruct": "Self-Destruct",
+    "inactive": "Inactive",
+    "selfDestruct_yellow": "Yellow side · Time space {{field}}",
+    "selfDestruct_red": "Red side · Irreversible · Time space {{field}}",
+    "startSelfDestruct": "Start self-destruct",
+    "abortSelfDestruct": "Abort self-destruct",
+    "selfDestructHelpLabel": "Self-Destruct – how it works",
+    "selfDestructHelp": "Place the yellow token 3 spaces toward zero, for example from time space 14 to 11. It stays there until the time token reaches it. If the tokens meet before space 0, self-destruct becomes irreversible and the Main Gate opens. The red token marks where the base will be destroyed, 3 spaces farther along or at space 0 if it is closer.",
+    "alarm": "Emergency Procedure",
+    "alarmPreview": "On activation · Time space {{field}}",
+    "alarmActive": "Active · Time space {{field}}",
+    "activateAlarm": "Activate procedure",
+    "alarmHelpLabel": "Emergency Procedure – how it works",
+    "alarmHelp": "On activation, halve the current time space number and round down. From time space 15, the Emergency Procedure token goes on 7. The Isolation Room opens immediately, and the game ends when the time token leaves the marked space.",
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "eventPhase": {
+    "title": "Event Phase",
+    "progress": "Step {{step}} of {{total}}",
+    "steps": {
+      "css-launch": "CSS Pods",
+      "time-track": "Time Track and Power",
+      "alien-attacks": "Night Stalker Attacks",
+      "fire-damage": "Fire Damage",
+      "event-card": "Event Card",
+      "colony-development": "Night Stalker Colony"
+    },
+    "cssReminder": "Check for a CSS token below the current time space. If present, reveal it and resolve the launch or returning characters on the physical board.",
+    "moveTime": "Advance time by 1 space",
+    "timeAdvanced": "The time token moved to space {{field}}.",
+    "powerDrop": "Power drop! {{zone}} goes dark (token {{token}}).",
+    "selfDestructRed": "The self-destruct token flipped to its red side. The Main Gate is open!",
+    "isolationOpened": "The Isolation Room opened.",
+    "noTimeEffects": "Power and timers stayed as they were.",
+    "attacks": {
+      "target": "Target the character in the Stalker's room with the fewest Action cards in hand. Break ties in player order.",
+      "card": "Draw an Attack card and resolve it if its symbol matches the attacking Stalker.",
+      "darkness": "In darkness, also resolve the effect in the In Darkness box."
+    },
+    "fireReminder": "Deal 1 damage to each Night Stalker in a room with a Fire marker.",
+    "card": {
+      "movement": "Resolve Stalker movement first. Entering a Technical Corridor removes the miniature and returns a token of that type to the bag. Stalkers destroy closed Doors and stay in their room.",
+      "effect": "Then resolve the card's effect and the In Darkness box where applicable."
+    },
+    "colony": {
+      "draw": "Draw a colony token",
+      "reminder": "Draw 1 token from the bag and resolve its effect.",
+      "drawn": "Drawn: {{token}}",
+      "blank": "Blank token",
+      "effects": {
+        "larva": "The Larva token was removed and an Adult Stalker token was added to the bag.",
+        "creeper": "The Creeper token was removed and a Breeder token was added to the bag.",
+        "blank": "The blank token returned to the bag. An Adult Stalker token was added.",
+        "adult": "The token returned to the bag. Resolve Noise rolls on the board.",
+        "breeder": "The token returned to the bag. Resolve Noise rolls on the board.",
+        "queen": "The token stays in the bag. Check the Nest and resolve the Queen's effect on the board."
+      }
+    },
+    "startRound": "Start round {{round}}",
+    "endGame": {
+      "title": "Game Over",
+      "followup": "Resolve the end of the game on the physical board.",
+      "reasons": {
+        "alarm_procedure": "The time token left the Emergency Procedure space.",
+        "time_expired": "The time token reached the final space of the track.",
+        "base_destroyed": "Self-destruct destroyed the facility."
+      }
+    }
   },
   "colony": {
     "manage": "Manage colony",

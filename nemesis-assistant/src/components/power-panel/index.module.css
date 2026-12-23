@@ -1,0 +1,158 @@
+.panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.15rem);
+  border: 1px solid #354657;
+  border-radius: 0.65rem;
+  background: #101923;
+  color: #edf4ff;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.header h2,
+.modal h2 {
+  font-weight: bold;
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+
+.zones li {
+  display: grid;
+}
+
+.zones button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--zone-border);
+  border-radius: 0.4rem;
+  text-align: start;
+  line-height: 1.2;
+}
+
+.zones button:hover {
+  filter: brightness(1.2);
+}
+
+.powered {
+  color: #bcf0ff;
+  background: #123954;
+  --zone-border: #3a91bb;
+}
+
+.dark {
+  color: #ffd1ca;
+  background: #301f24;
+  --zone-border: #84505a;
+}
+
+.token {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.65rem;
+  height: 1.65rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: bold;
+}
+
+.zoneInfo {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.zoneInfo strong {
+  color: #edf4ff;
+  font-size: 1rem;
+  text-wrap: balance;
+}
+
+.modal {
+  width: min(29rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #5797bb;
+  border-radius: 0.65rem;
+  background: #101923;
+  color: #edf4ff;
+}
+
+.modal[open] {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.modal::backdrop {
+  background: rgb(2 7 13 / 80%);
+}
+
+.modal p {
+  font-size: 1rem;
+}
+
+.assignment {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.assignment label {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+}
+
+.assignment select {
+  padding: 0.4rem;
+  border: 1px solid #5797bb;
+  border-radius: 0.4rem;
+  background: #152b3c;
+  color: #edf4ff;
+  color-scheme: dark;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.header button,
+.actions button,
+.assignment select {
+  min-height: 44px;
+}
+
+.header button,
+.actions button {
+  padding: 0.5rem 0.75rem;
+  color: #a7e4ff;
+}
+
+.panel :focus-visible,
+.modal :focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}

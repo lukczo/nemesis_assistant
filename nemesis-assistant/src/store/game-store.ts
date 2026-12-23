@@ -16,7 +16,7 @@ import type { PlayerSetupData, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
 import type { PowerState, PowerZoneId } from "../engine/power";
 import { advanceEventStep, createInitialRoundState, startEventPhase, triggerEndGame } from "../engine/round";
-import type { RoundState } from "../engine/round";
+import type { EventPhaseStep, RoundState } from "../engine/round";
 import {
   abortSelfDestruct,
   activateAlarmProcedure,
@@ -25,7 +25,14 @@ import {
   openMainGate,
   startSelfDestruct,
 } from "../engine/timers";
-import type { TimersState } from "../engine/timers";
+import type { TimersState, TimeTrackEvent } from "../engine/timers";
+
+type AutomatedEventStep = Extract<EventPhaseStep, "time-track" | "colony-development">;
+type EventStepResult =
+  | { step: "time-track"; events: TimeTrackEvent[]; isolationOpened: boolean }
+  | { step: "colony-development"; drawnToken: BagToken | null };
+
+type GameRound = RoundState & { eventStepResult?: EventStepResult };
 
 export type GlobalState = {
   language: "polish" | "english";
@@ -35,7 +42,7 @@ export type GlobalState = {
   unleashedStalkers: NightStalker[];
   power: PowerState;
   timers: TimersState;
-  round: RoundState;
+  round: GameRound;
 };
 
 const createInitialGameProgress = (playerCount: number) => ({
@@ -77,6 +84,8 @@ type GameStore = PersistedGame & {
   removeUnleashed: (stalker: NightStalker) => void;
   startEventPhase: () => void;
   nextEventStep: (rng?: () => number) => ColonyDevelopmentResult | undefined;
+  resolveEventStep: (step: AutomatedEventStep, rng?: () => number) => void;
+  continueEventStep: (step: EventPhaseStep) => void;
   toggleZonePower: (zoneId: PowerZoneId) => void;
   restoreBackupPower: (assignment: Parameters<typeof restoreBackupPower>[1]) => void;
   startSelfDestruct: () => void;
@@ -130,6 +139,52 @@ function updateColony(state: GameStore, { bag, unleashed }: ColonyState): void {
 
 function updateTimers(state: GameStore, timers: TimersState): void {
   if (timers !== state.timers) state.updateGame({ timers });
+}
+
+function isAutomatedStep(step: EventPhaseStep | null): step is AutomatedEventStep {
+  return step === "time-track" || step === "colony-development";
+}
+
+function applyEventStep(
+  state: GameStore,
+  step: AutomatedEventStep,
+  nextRound: RoundState,
+  rng?: () => number,
+): ColonyDevelopmentResult | undefined {
+  const awaitsConfirmation = nextRound === state.round;
+  if (step === "time-track") {
+    const { nextTimers, nextPower, events } = advanceTimeTrack(state.timers, state.power);
+    const endGame = events.find((event) => event.type === "end_game");
+    const round = endGame?.type === "end_game" ? triggerEndGame(state.round, endGame.endGameReason) : nextRound;
+    state.updateGame({
+      round: {
+        ...round,
+        lastStepSummary: events.map(({ type }) => type),
+        ...(awaitsConfirmation && !endGame && {
+          eventStepResult: {
+            step,
+            events,
+            isolationOpened: nextTimers.isolationOpen && !state.timers.isolationOpen,
+          },
+        }),
+      },
+      timers: nextTimers,
+      power: nextPower,
+    });
+    return;
+  }
+
+  const result = developColony(getColony(state), rng);
+  state.updateGame({
+    round: {
+      ...nextRound,
+      lastStepSummary: result.drawnToken ? [result.drawnToken, result.effect] : [],
+      ...(awaitsConfirmation && { eventStepResult: { step, drawnToken: result.drawnToken ?? null } }),
+    },
+    bag: result.nextState.bag,
+    unleashedStalkers: result.nextState.unleashed,
+  });
+  return result;
 }
 
 export const useGameStore = create<GameStore>()(persist((set, get) => ({
@@ -192,33 +247,25 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
   nextEventStep: (rng) => {
     const state = get();
-    const nextRound = advanceEventStep(state.round);
-    if (nextRound === state.round) return;
-
-    if (state.round.eventStep === "time-track") {
-      const { nextTimers, nextPower, events } = advanceTimeTrack(state.timers, state.power);
-      const endGame = events.find((event) => event.type === "end_game");
-      const round = endGame?.type === "end_game" ? triggerEndGame(state.round, endGame.endGameReason) : nextRound;
-      state.updateGame({
-        round: { ...round, lastStepSummary: events.map(({ type }) => type) },
-        timers: nextTimers,
-        power: nextPower,
-      });
-      return;
+    const { eventStepResult, ...round } = state.round;
+    const nextRound = advanceEventStep(round);
+    if (nextRound === round) return;
+    if (isAutomatedStep(round.eventStep) && !eventStepResult) {
+      return applyEventStep(state, round.eventStep, nextRound, rng);
     }
-
-    if (state.round.eventStep === "colony-development") {
-      const result = developColony(getColony(state), rng);
-      const lastStepSummary = result.drawnToken ? [result.drawnToken, result.effect] : [];
-      state.updateGame({
-        round: { ...nextRound, lastStepSummary },
-        bag: result.nextState.bag,
-        unleashedStalkers: result.nextState.unleashed,
-      });
-      return result;
-    }
-
     state.updateGame({ round: { ...nextRound, lastStepSummary: [] } });
+  },
+  resolveEventStep: (step, rng) => {
+    const state = get();
+    const { round } = state;
+    if (round.phase !== "event-phase" || round.eventStep !== step || round.eventStepResult) return;
+    applyEventStep(state, step, round, rng);
+  },
+  continueEventStep: (step) => {
+    const state = get();
+    const { round } = state;
+    if (round.eventStep !== step || (isAutomatedStep(step) && !round.eventStepResult)) return;
+    state.nextEventStep();
   },
   toggleZonePower: (zoneId) => {
     const state = get();

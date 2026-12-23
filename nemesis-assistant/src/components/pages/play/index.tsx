@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { MainLayout } from "../../main-layout";
 import { CircleButton } from "../../circle-button";
-import { useGlobalState, useGameStore } from "../../../store/game-store";
+import { useGlobalState } from "../../../store/game-store";
 import { Link } from "react-router-dom";
 import { Button } from "../../button";
 import { Title } from "../../title";
@@ -142,30 +142,6 @@ const AddPlayers = () => {
   );
 };
 
-const PlayersStagePage = () => {
-  const { t } = useTranslation();
-  const undo = useGameStore((state) => state.undo);
-  const hasHistory = useGameStore((state) => state.history.length > 0);
-
-  return (
-    <MainLayout
-      top={<Title>{t("players_stage.title")}</Title>}
-      main={<PlayersStage />}
-      bottom={
-        <Controls>
-          <Button disabled={!hasHistory} onClick={undo}>{t("undo")}</Button>
-          <Button
-            disabled={true}
-            onClick={() => undefined}
-          >
-            {t("finish_round")}
-          </Button>
-        </Controls>
-      }
-    />
-  );
-};
-
 export const PlayPage = () => {
   const [gameStage] = useGlobalState("gameStage");
 
@@ -179,7 +155,7 @@ export const PlayPage = () => {
     case "add-players":
       return <AddPlayers />;
     case "players-stage":
-      return <PlayersStagePage />;
+      return <PlayersStage />;
     default:
       return <StartPage />;
   }

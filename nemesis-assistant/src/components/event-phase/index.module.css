@@ -1,0 +1,118 @@
+.wizard {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+  border: 1px solid #354657;
+  border-radius: 0.65rem;
+  background: #101923;
+  color: #edf4ff;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  color: #b6cadd;
+  font-size: 1rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.steps li {
+  padding: 0.2rem;
+  border: 1px solid #4a5d6e;
+  border-radius: 0.25rem;
+  color: #b6cadd;
+  background: #192633;
+  font-size: 0.875rem;
+}
+
+.steps .completed {
+  border-color: #3a91bb;
+  color: #a7e4ff;
+  background: #143b55;
+}
+
+.steps [aria-current] {
+  border-color: #a7e4ff;
+  color: #0e2131;
+  background: #a7e4ff;
+  font-weight: bold;
+}
+
+.panel h2 {
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+.panel p,
+.checklist,
+.instructions {
+  font-size: 1rem;
+}
+
+.result {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-inline-start: 3px solid #6fceef;
+  background: #162b3c;
+}
+
+.result > :first-child {
+  font-weight: bold;
+}
+
+.checklist,
+.instructions {
+  display: grid;
+  gap: 0.45rem;
+  padding-inline-start: 1.3rem;
+}
+
+.checklist {
+  list-style: square;
+}
+
+.instructions {
+  list-style: decimal;
+}
+
+.actions {
+  display: flex;
+  justify-content: end;
+}
+
+.actions button {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  color: #a7e4ff;
+  line-height: 1.2;
+}
+
+.actions button:focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}
+
+.endGame {
+  border-color: #ac6066;
+}
+
+.endGame h2 {
+  color: #ffc0b5;
+}

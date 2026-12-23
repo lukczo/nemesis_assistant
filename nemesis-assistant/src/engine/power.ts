@@ -1,7 +1,8 @@
-const POWER_ZONE_IDS = ["S-01", "S-02", "S-03", "elevator"] as const;
+export const POWER_ZONE_IDS = ["S-01", "S-02", "S-03", "elevator"] as const;
+export const POWER_TOKEN_IDS = [1, 2, 3, 4] as const;
 
 export type PowerZoneId = typeof POWER_ZONE_IDS[number];
-export type PowerToken = { id: 1 | 2 | 3 | 4; isActive: boolean };
+export type PowerToken = { id: typeof POWER_TOKEN_IDS[number]; isActive: boolean };
 export type PowerState = {
   zones: Record<PowerZoneId, PowerToken>;
   backupPowerActive: boolean;
@@ -34,7 +35,7 @@ export const TIME_TRACK_CONFIG: Readonly<Record<number, TimeTrackSpace>> = {
   0: { threshold: null, isWhiteSpace: false },
 };
 
-type PowerAssignment = Record<PowerZoneId, PowerToken["id"]>;
+export type PowerAssignment = Record<PowerZoneId, PowerToken["id"]>;
 type PowerDropResult =
   | { nextState: PowerState; droppedZone: null; droppedTokenId: null }
   | { nextState: PowerState; droppedZone: PowerZoneId; droppedTokenId: number };
@@ -59,7 +60,7 @@ function assignTokens(
 const INITIAL_ACTIVE_IDS = [1, 2] as const;
 
 export function createInitialPowerState(rng: () => number = Math.random): PowerState {
-  const ids: PowerToken["id"][] = [1, 2, 3, 4];
+  const ids = [...POWER_TOKEN_IDS];
   for (let index = ids.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(rng() * (index + 1));
     [ids[index], ids[swapIndex]] = [ids[swapIndex], ids[index]];
@@ -109,15 +110,20 @@ export function toggleZonePower(state: PowerState, zoneId: PowerZoneId): PowerSt
   };
 }
 
+export function getBackupPowerPlan(state: PowerState) {
+  const activeIds = Object.values(state.zones).filter((token) => token.isActive).map((token) => token.id);
+  const resetsTokens = activeIds.length < 3;
+  return { resetsTokens, activeIds: resetsTokens ? INITIAL_ACTIVE_IDS : activeIds };
+}
+
 export function restoreBackupPower(state: PowerState, newAssignment: PowerAssignment): PowerState {
   const assignedIds = new Set(POWER_ZONE_IDS.map((zoneId) => newAssignment[zoneId]));
   if (assignedIds.size !== POWER_ZONE_IDS.length) {
     throw new RangeError("Assign each power token to exactly one zone");
   }
 
-  const activeIds = Object.values(state.zones).filter((token) => token.isActive).map((token) => token.id);
   return {
-    zones: assignTokens(newAssignment, activeIds.length < 3 ? INITIAL_ACTIVE_IDS : activeIds),
+    zones: assignTokens(newAssignment, getBackupPowerPlan(state).activeIds),
     backupPowerActive: true,
   };
 }
