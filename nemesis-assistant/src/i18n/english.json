@@ -50,5 +50,9 @@
     "class": "Class",
     "knowledge": "Knowledge"
   },
-  "enter_player_name": "Enter players name"
+  "enter_player_name": "Enter players name",
+  "resume_game": "Resume game",
+  "new_game": "New game",
+  "new_game_confirm": "Start a new game? The current game will be lost.",
+  "undo": "Undo"
 }

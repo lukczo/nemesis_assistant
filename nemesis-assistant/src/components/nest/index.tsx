@@ -5,7 +5,7 @@ import { Button } from "../button";
 import { useState } from "react";
 import Spinner from "../spinner";
 import cls from "./index.module.css";
-import { useGlobalState } from "../../global-state";
+import { useGlobalState } from "../../store/game-store";
 import { Displayer } from "../displayer";
 import Popup from "reactjs-popup";
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useGlobalState } from "../../global-state";
+import { useGlobalState } from "../../store/game-store";
 import cls from "./index.module.css";
 import { Button } from "../button";
 import { useTranslation } from "react-i18next";

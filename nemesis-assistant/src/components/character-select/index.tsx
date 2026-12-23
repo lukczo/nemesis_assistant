@@ -1,4 +1,4 @@
-import { useGlobalState } from "../../global-state";
+import { useGlobalState } from "../../store/game-store";
 import { FormEvent, useMemo, useState, useEffect, useRef } from "react";
 import cls from "./index.module.css";
 import { useTranslation } from "react-i18next";

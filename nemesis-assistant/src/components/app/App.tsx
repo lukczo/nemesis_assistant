@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import i18n from "../../i18n";
-import { useGlobalState } from "../../global-state";
+import { useGlobalState } from "../../store/game-store";
 import { useEffect, PropsWithChildren } from "react";
 
 const LanguageProvider = (children: PropsWithChildren) => {

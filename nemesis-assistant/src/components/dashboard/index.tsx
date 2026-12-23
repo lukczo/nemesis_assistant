@@ -1,5 +1,5 @@
 import { ComponentProps } from "react";
-import { useGlobalState } from "../../global-state";
+import { useGlobalState } from "../../store/game-store";
 import { Displayer } from "../displayer";
 import cls from "./index.module.css";
 import { useTranslation } from "react-i18next";

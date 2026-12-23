@@ -1,5 +1,5 @@
 {
-  "finish_round": "Zakończ runde", 
+  "finish_round": "Zakończ runde",
   "translated_paragraph": "Przetlumaczymy ten paragraf - jak to bedzie po angielsku?",
   "test_page": "To strona testowa",
   "change_language": "Zmień język",
@@ -51,5 +51,9 @@
     "class": "Klasa",
     "knowledge": "Wiedza"
   },
-  "enter_player_name": "Wprowadź imię gracza"
+  "enter_player_name": "Wprowadź imię gracza",
+  "resume_game": "Wzn?w gr?",
+  "new_game": "Nowa gra",
+  "new_game_confirm": "Czy na pewno chcesz rozpocz?? now? gr?? Obecny stan zostanie usuni?ty.",
+  "undo": "Cofnij"
 }

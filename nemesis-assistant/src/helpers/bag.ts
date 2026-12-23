@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { NightStalker, NightStalkerPool } from "../shared-types";
-import { useGlobalState } from "../global-state";
+import { useGlobalState, useGameStore } from "../store/game-store";
 
 const substractFromBag = (
   bag: NightStalkerPool,
@@ -15,9 +15,9 @@ const substractFromBag = (
 };
 
 export const useDrawFromBag = (substractFromPool: boolean) => {
-  const [bag, setBag] = useGlobalState("bag");
-  const [unleashedStalkers, setUnleashedStalkers] =
-    useGlobalState("unleashedStalkers");
+  const [bag] = useGlobalState("bag");
+  const [unleashedStalkers] = useGlobalState("unleashedStalkers");
+  const updateGame = useGameStore((state) => state.updateGame);
   const [drawnStalker, setDrawnStalker] = useState<NightStalker | null>(null);
 
   return useCallback(() => {
@@ -31,14 +31,13 @@ export const useDrawFromBag = (substractFromPool: boolean) => {
     const randomNightStalker = bagCopy[randomIndex];
 
     if (substractFromPool && randomNightStalker !== null) {
-      setBag(substractFromBag(bag, randomNightStalker));
-      setUnleashedStalkers([...unleashedStalkers, randomNightStalker]);
+      updateGame({ bag: substractFromBag(bagCopy, randomNightStalker), unleashedStalkers: [...unleashedStalkers, randomNightStalker] });
     }
 
     setDrawnStalker(randomNightStalker);
 
     return drawnStalker;
-  }, [bag, drawnStalker, setBag, setUnleashedStalkers, substractFromPool, unleashedStalkers]);
+  }, [bag, drawnStalker, updateGame, substractFromPool, unleashedStalkers]);
 };
 
 export const useAddToBag = () => {
