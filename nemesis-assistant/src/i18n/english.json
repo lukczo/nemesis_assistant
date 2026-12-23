@@ -23,7 +23,20 @@
     "step4": "Pick characters."
   },
   "add_players": {
-    "title": "Players"
+    "title": "Players",
+    "choose_character": "Choose a character",
+    "remove_player": "Remove player",
+    "starting_conditions": "Starting room — {{room}}. Starting knowledge — {{knowledge}}.",
+    "starting_rooms": {
+      "isolation": "Isolation Room",
+      "storage": "Storage"
+    },
+    "validation": {
+      "player_count": "Add 1 to 5 players.",
+      "name_required": "Enter a name for each player.",
+      "character_required": "Choose a character for each player.",
+      "duplicate_character": "Each player must have a different character."
+    }
   },
   "players_stage": {
     "title": "Players Stage",
@@ -47,6 +60,7 @@
     "survivor": "Survivor",
     "rabbit": "Rabbit",
     "watchman": "Watcher",
+    "hacker": "Hacker",
     "class": "Class",
     "knowledge": "Knowledge"
   },

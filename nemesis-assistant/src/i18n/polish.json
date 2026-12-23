@@ -24,7 +24,20 @@
     "step4": "Wybierz postaci"
   },
   "add_players": {
-    "title": "Gracze"
+    "title": "Gracze",
+    "choose_character": "Wybierz postać",
+    "remove_player": "Usuń gracza",
+    "starting_conditions": "Pomieszczenie startowe — {{room}}. Wiedza startowa — {{knowledge}}.",
+    "starting_rooms": {
+      "isolation": "Izolatka",
+      "storage": "Magazyn"
+    },
+    "validation": {
+      "player_count": "Dodaj od 1 do 5 graczy.",
+      "name_required": "Wpisz imię każdego gracza.",
+      "character_required": "Wybierz postać dla każdego gracza.",
+      "duplicate_character": "Każdy gracz musi mieć inną postać."
+    }
   },
   "players_stage": {
     "title": "Faza Graczy",
@@ -48,6 +61,7 @@
     "survivor": "Ocalała",
     "rabbit": "Królik doświadczalny",
     "watchman": "Stróż",
+    "hacker": "Haker",
     "class": "Klasa",
     "knowledge": "Wiedza"
   },

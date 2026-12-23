@@ -25,7 +25,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(1);
+    expect(saved.version).toBe(2);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -40,6 +40,51 @@ describe("game store", () => {
     useGameStore.getState().undo();
     expect(useGameStore.getState().gameStage).toBe("start");
     expect(useGameStore.getState().bag).toHaveLength(10);
+  });
+
+  it("adds the knowledge token flag to existing saved players and undo snapshots", async () => {
+    const state = useGameStore.getState();
+    const player = { id: 2, name: "Ada", character: "rabbit", knowledge: 5 };
+    const snapshot = {
+      gameStage: "add-players",
+      players: [null, null, player, null, null],
+      availableCharacters: ["watchman"],
+      bag: state.bag,
+      unleashedStalkers: [],
+    };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 1,
+      state: {
+        ...snapshot,
+        gameStage: "players-stage",
+        language: "english",
+        history: [snapshot],
+      },
+    }));
+
+    await useGameStore.persist.rehydrate();
+    const updatedPlayer = { ...player, knowledgeTokenActive: false };
+    expect(useGameStore.getState().players).toEqual([undefined, undefined, updatedPlayer, undefined, undefined]);
+    useGameStore.getState().undo();
+    expect(useGameStore.getState().gameStage).toBe("add-players");
+    expect(useGameStore.getState().players[2]).toEqual(updatedPlayer);
+  });
+
+  it("commits player edits and removal through undo without saving rejected edits", () => {
+    const { upsertPlayer, removePlayer, undo } = useGameStore.getState();
+    upsertPlayer(0, { name: "Ada", character: "hacker" });
+    upsertPlayer(1, { character: "hacker" });
+    expect(useGameStore.getState().players[1]).toBeUndefined();
+    expect(useGameStore.getState().history).toHaveLength(1);
+    upsertPlayer(0, { character: "rabbit" });
+    expect(useGameStore.getState().players[0]?.knowledge).toBe(3);
+
+    removePlayer(0);
+    expect(useGameStore.getState().players[0]).toBeUndefined();
+    undo();
+    expect(useGameStore.getState().players[0]?.character).toBe("rabbit");
+    undo();
+    expect(useGameStore.getState().players[0]?.knowledge).toBe(0);
   });
 
   it("undoes game changes without undoing language", () => {

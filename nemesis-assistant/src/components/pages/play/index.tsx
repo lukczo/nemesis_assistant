@@ -10,6 +10,8 @@ import { Controls } from "../../controls";
 import { useState } from "react";
 import { CharacterSelection } from "../../character-select";
 import { PlayersStage } from "../../players-stage";
+import { validatePlayersForStart } from "../../../engine/players";
+import cls from "./index.module.css";
 
 const StartPage = () => {
   const [, setGameStage] = useGlobalState("gameStage");
@@ -111,16 +113,25 @@ const AddPlayers = () => {
   const [, setGameStage] = useGlobalState("gameStage");
   const [players] = useGlobalState("players");
   const { t } = useTranslation();
+  const { valid, errors } = validatePlayersForStart(players);
 
   return (
     <MainLayout
       top={<Title>{t("add_players.title")}</Title>}
-      main={<CharacterSelection />}
+      main={
+        <div>
+          <ul id="player-validation" className={cls.validation} aria-live="polite">
+            {errors.map((error) => <li key={error}>{t(`add_players.validation.${error}`)}</li>)}
+          </ul>
+          <CharacterSelection />
+        </div>
+      }
       bottom={
         <Controls>
           <Button onClick={() => setGameStage("setup02")}>{t("back")}</Button>
           <Button
-            disabled={!players[0] || !players[1]}
+            disabled={!valid}
+            aria-describedby="player-validation"
             onClick={() => setGameStage("players-stage")}
           >
             {t("next")}

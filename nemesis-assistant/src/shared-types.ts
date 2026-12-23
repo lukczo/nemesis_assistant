@@ -1,24 +1,4 @@
-export type PlayersSelection = [
-  Player | undefined,
-  Player | undefined,
-  Player | undefined,
-  Player | undefined,
-  Player | undefined
-];
-
-export type CharacterClasses =
-  | "survivor"
-  | "astrobiologist"
-  | "cleaner"
-  | "rabbit"
-  | "watchman";
-
-export type Player = {
-  id: number;
-  name?: string;
-  character?: CharacterClasses;
-  knowledge: number;
-};
+export type { CharacterClasses, Player, PlayersSelection } from "./engine/players";
 
 export type GameStage =
   | "start"

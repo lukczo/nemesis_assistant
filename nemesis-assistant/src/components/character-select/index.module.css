@@ -7,22 +7,19 @@
   gap: 40px;
 }
 
-.blocked {
-  pointer-events: none;
-}
-
 .character-tile {
   display: flex;
   flex-direction: column;
   align-items: start;
   justify-content: center;
+  gap: 8px;
   background: linear-gradient(
     0deg,
     rgba(255, 87, 51, 0.1) 0%,
     rgba(17, 17, 17, 0) 100%
   );
   padding: 10px;
-  height: 200px;
+  min-height: 200px;
   width: 300px;
   border-radius: 0.25rem;
   max-width: 550px;
@@ -69,7 +66,7 @@
 }
 
 .select {
-  height: 100%;
+  padding: 8px;
   background-color: transparent;
   border: 2px dashed var(--galaxy-white);
   color: var(--galaxy-white);

@@ -1,18 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  CharacterClasses,
-  GameStage,
-  NightStalkerPool,
-  PlayersSelection,
-} from "../shared-types";
+import type { GameStage, NightStalkerPool } from "../shared-types";
+import { removePlayer, upsertPlayer } from "../engine/players";
+import type { PlayerSetupData, PlayersSelection } from "../engine/players";
 import { NIGHT_STALKERS_BREEDS } from "../global-constants";
 
 export type GlobalState = {
   language: "polish" | "english";
   gameStage: GameStage;
   players: PlayersSelection;
-  availableCharacters: CharacterClasses[];
   bag: NightStalkerPool;
   unleashedStalkers: NightStalkerPool;
 };
@@ -21,13 +17,6 @@ const initialState = (): GlobalState => ({
   language: "polish",
   gameStage: "start",
   players: [undefined, undefined, undefined, undefined, undefined],
-  availableCharacters: [
-    "survivor",
-    "astrobiologist",
-    "cleaner",
-    "rabbit",
-    "watchman",
-  ],
   bag: [
     NIGHT_STALKERS_BREEDS.larva,
     NIGHT_STALKERS_BREEDS.larva,
@@ -44,22 +33,33 @@ const initialState = (): GlobalState => ({
 });
 
 export type GameSnapshot = Omit<GlobalState, "language">;
-type GameStore = GlobalState & {
+type PersistedGame = GlobalState & {
   history: GameSnapshot[];
+};
+type GameStore = PersistedGame & {
   updateGame: (changes: Partial<GameSnapshot>) => void;
+  upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
+  removePlayer: (slotIndex: number) => void;
   setLanguage: (language: GlobalState["language"]) => void;
   undo: () => void;
   canUndo: () => boolean;
   resetGame: () => void;
 };
 
-const snapshot = (state: GlobalState): GameSnapshot => ({
-  gameStage: state.gameStage,
-  players: state.players.map((player) => player ? { ...player } : undefined) as GlobalState["players"],
-  availableCharacters: [...state.availableCharacters],
-  bag: [...state.bag],
-  unleashedStalkers: [...state.unleashedStalkers],
-});
+function snapshot(state: GameSnapshot): GameSnapshot {
+  const players: [...PlayersSelection] = [...state.players];
+  players.forEach((player, index) => {
+    players[index] = player
+      ? { ...player, knowledgeTokenActive: player.knowledgeTokenActive ?? false }
+      : undefined;
+  });
+  return {
+    gameStage: state.gameStage,
+    players,
+    bag: [...state.bag],
+    unleashedStalkers: [...state.unleashedStalkers],
+  };
+}
 
 export const useGameStore = create<GameStore>()(persist((set, get) => ({
   ...initialState(),
@@ -68,6 +68,16 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     ...changes,
     history: [...state.history, snapshot(state)].slice(-30),
   })),
+  upsertPlayer: (slotIndex, data) => {
+    const state = get();
+    const players = upsertPlayer(state.players, slotIndex, data);
+    if (players !== state.players) state.updateGame({ players });
+  },
+  removePlayer: (slotIndex) => {
+    const state = get();
+    const players = removePlayer(state.players, slotIndex);
+    if (players !== state.players) state.updateGame({ players });
+  },
   setLanguage: (language) => set({ language }),
   undo: () => set((state) => {
     const previous = state.history[state.history.length - 1];
@@ -75,7 +85,18 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   }),
   canUndo: () => get().history.length > 0,
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
-}), { name: "nemesis-lockdown-assistant:v1", version: 1 }));
+}), {
+  name: "nemesis-lockdown-assistant:v1",
+  version: 2,
+  migrate: (persisted) => {
+    const state = persisted as PersistedGame;
+    return {
+      ...snapshot(state),
+      language: state.language,
+      history: state.history.map(snapshot),
+    };
+  },
+}));
 
 // Adapter keeps the existing screens' field-based interface during migration.
 export function useGlobalState<K extends keyof GlobalState>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {

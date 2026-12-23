@@ -1,115 +1,87 @@
-import { useGlobalState } from "../../store/game-store";
-import { FormEvent, useMemo, useState, useEffect, useRef } from "react";
-import cls from "./index.module.css";
-import { useTranslation } from "react-i18next";
-import { CharacterClasses, Player, PlayersSelection } from "../../shared-types";
 import clsx from "clsx";
-import Spinner from "../spinner";
+import { useTranslation } from "react-i18next";
+import { CHARACTER_CONFIG, getAvailableCharacters } from "../../engine/players";
+import type { CharacterClasses, Player } from "../../engine/players";
+import { useGameStore } from "../../store/game-store";
+import { Button } from "../button";
+import cls from "./index.module.css";
 
-const player1: Player = { id: 0, character: "survivor", knowledge: 3, name: "" };
-const player2: Player = {
-  id: 1,
-  character: "astrobiologist",
-  knowledge: 1,
-  name: "",
+type CharacterSelectProps = {
+  slotIndex: number;
+  player?: Player;
+  availableCharacters: CharacterClasses[];
 };
-const player3: Player = { id: 2, character: "cleaner", knowledge: 1, name: "" };
-const player4: Player = { id: 3, character: "rabbit", knowledge: 3, name: "" };
-const player5: Player = { id: 4, character: "watchman", knowledge: 1, name: "" };
 
-interface CharacterSelectProps {
-  player: Player;
-}
-
-export const CharacterSelect = (p: CharacterSelectProps) => {
+function CharacterSelect({ slotIndex, player, availableCharacters }: CharacterSelectProps) {
   const { t } = useTranslation();
-  const [players, setPlayers] = useGlobalState("players");
-  const [availableCharacters] = useGlobalState("availableCharacters");
-  const [newName, setNewName] = useState("");
-  const [selectedChar, setSelectedChar] = useState<
-    CharacterClasses | undefined
-  >(p.player.character);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const playerModified = useMemo(() => {
-    return { ...p.player, name: newName, character: selectedChar };
-  }, [newName, p.player, selectedChar]);
-
-  const handleAddPlayer = (e: FormEvent) => {
-    e.preventDefault();
-
-    const currentPlayers: PlayersSelection = [...players];
-    currentPlayers[p.player.id] = playerModified;
-    setIsLoading(true);
-    setTimeout(() => {
-      setPlayers(currentPlayers);
-      setIsLoading(false);
-    }, 600);
-  };
-
-  const characterSpecificClass = useMemo(() => {
-    return clsx(cls["character-tile"], {
-      [cls.survivor]: selectedChar === "survivor",
-      [cls.astrobiologist]: selectedChar === "astrobiologist",
-      [cls.cleaner]: selectedChar === "cleaner",
-      [cls.rabbit]: selectedChar === "rabbit",
-      [cls.watchman]: selectedChar === "watchman",
-    });
-  }, [selectedChar]);
+  const upsertPlayer = useGameStore((state) => state.upsertPlayer);
+  const removePlayer = useGameStore((state) => state.removePlayer);
+  const character = player?.character;
+  const config = character ? CHARACTER_CONFIG[character] : undefined;
+  const options = character ? [character, ...availableCharacters] : availableCharacters;
+  const nameLabel = t("enter_player_name") ?? undefined;
 
   return (
-    <>
-      {isLoading && <Spinner />}
-      <form
-        className={clsx([characterSpecificClass, isLoading && cls.blocked])}
+    <form
+      className={clsx(cls["character-tile"], character && cls[character])}
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <label>
+        <input
+          className={cls.input}
+          type="text"
+          aria-label={nameLabel}
+          placeholder={nameLabel}
+          value={player?.name ?? ""}
+          onChange={(event) => upsertPlayer(slotIndex, { name: event.currentTarget.value })}
+        />
+        <span className={cls.separator} />
+      </label>
+      <select
+        className={cls.select}
+        aria-label={t("characters.class") ?? undefined}
+        value={character ?? ""}
+        onChange={(event) => upsertPlayer(slotIndex, {
+          character: event.currentTarget.value as CharacterClasses,
+        })}
       >
-        <label>
-          <input
-            className={cls.input}
-            type="text"
-            onChange={(ev) => setNewName(ev.currentTarget.value)}
-            placeholder={t("enter_player_name") || undefined}
-            onBlur={handleAddPlayer}
-          />
-          <span className={cls.separator} />
-        </label>
-        <select
-          defaultValue={selectedChar}
-          className={cls.select}
-          onChange={(ev) => {
-            setSelectedChar(ev.currentTarget.value as CharacterClasses);
-          }}
-        >
-          {availableCharacters.map((char) => {
-            return <option key={char}>{char}</option>;
+        <option value="" disabled>{t("add_players.choose_character")}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{t(`characters.${option}`)}</option>
+        ))}
+      </select>
+      {config && (
+        <p>
+          {t("add_players.starting_conditions", {
+            room: t(`add_players.starting_rooms.${config.startingRoom}`),
+            knowledge: config.startingKnowledge,
           })}
-        </select>
-      </form>
-    </>
+        </p>
+      )}
+      {player && (
+        <Button type="button" onClick={() => removePlayer(slotIndex)}>
+          {t("add_players.remove_player")}
+        </Button>
+      )}
+    </form>
   );
-};
+}
 
-export const CharacterSelection = () => {
-  const [players] = useGlobalState("players");
-
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    containerRef.current.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  }, [containerRef, players]);
+export function CharacterSelection() {
+  const players = useGameStore((state) => state.players);
+  const availableCharacters = getAvailableCharacters(players);
+  const firstEmptySlot = players.findIndex((player) => !player);
 
   return (
     <div className={cls.container}>
-      <CharacterSelect player={player1} />
-      {players[0] && <CharacterSelect player={player2} />}
-      {players[1] && <CharacterSelect player={player3} />}
-      {players[2] && <CharacterSelect player={player4} />}
-      {players[3] && <CharacterSelect player={player5} />}
-      <div ref={containerRef} />
+      {players.map((player, index) => (player || index === firstEmptySlot) && (
+        <CharacterSelect
+          key={index}
+          slotIndex={index}
+          player={player}
+          availableCharacters={availableCharacters}
+        />
+      ))}
     </div>
   );
-};
+}
