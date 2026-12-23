@@ -22,7 +22,7 @@ export const CssPanel = () => {
   const [lastMove, setLastMove] = useState<{ from: number; to: number } | null>(null);
 
   const hasTokenOnCurrentSpace = css.tokens.some(({ space }) => space === timeSpace);
-  const eligiblePlayers = players.filter((player) => player && isCssPlayerEligible(css, player.id));
+  const eligiblePlayers = players.filter((player) => player?.status === "active" && isCssPlayerEligible(css, player.id));
   const selectedPlayer = eligiblePlayers.find((player) => player?.id === playerId);
   const hiddenTokens = css.tokens.filter(({ revealed }) => !revealed).sort((a, b) => b.space - a.space);
   const selectedToken = hiddenTokens.find(({ id }) => id === tokenId);

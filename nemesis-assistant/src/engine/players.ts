@@ -15,12 +15,16 @@ export const CHARACTER_CONFIG = {
 
 export type CharacterClasses = keyof typeof CHARACTER_CONFIG;
 
+export const PLAYER_STATUSES = ["active", "dead", "isolation", "bunker", "css"] as const;
+export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
+
 export type Player = {
   id: number;
   name?: string;
   character?: CharacterClasses;
   knowledge: number;
   knowledgeTokenActive: boolean;
+  status: PlayerStatus;
 };
 
 export type PlayersSelection = readonly [
@@ -70,6 +74,7 @@ export function upsertPlayer(
     character,
     knowledge: changedCharacter ? config?.startingKnowledge ?? 0 : current?.knowledge ?? 0,
     knowledgeTokenActive: current?.knowledgeTokenActive ?? false,
+    status: current?.status ?? "active",
   };
   return updated;
 }

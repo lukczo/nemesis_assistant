@@ -67,6 +67,15 @@
   min-width: 0;
 }
 
+.controls > div {
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
+}
+
+.controls > div > button {
+  flex-basis: 7rem;
+}
+
 .controls button {
   min-width: 0;
   min-height: 44px;

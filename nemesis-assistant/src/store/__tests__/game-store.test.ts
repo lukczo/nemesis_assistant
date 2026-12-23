@@ -3,7 +3,7 @@ import { addSurpriseValues, getTokenKind } from "../../engine/bag";
 import { createInitialCssState } from "../../engine/css";
 import { createInitialLabState } from "../../engine/lab";
 import { createInitialPowerState } from "../../engine/power";
-import { createInitialRoundState } from "../../engine/round";
+import { createInitialRoundState, triggerEndGame } from "../../engine/round";
 import { createInitialTimersState } from "../../engine/timers";
 
 const data = new Map<string, string>();
@@ -31,7 +31,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(7);
+    expect(saved.version).toBe(8);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -68,7 +68,7 @@ describe("game store", () => {
     }));
 
     await useGameStore.persist.rehydrate();
-    const updatedPlayer = { ...player, knowledgeTokenActive: false };
+    const updatedPlayer = { ...player, knowledgeTokenActive: false, status: "active" };
     expect(useGameStore.getState().players).toEqual([undefined, undefined, updatedPlayer, undefined, undefined]);
     expect(useGameStore.getState().bag).toEqual(addSurpriseValues(["adult", "blank"]));
     useGameStore.getState().undo();
@@ -196,7 +196,7 @@ describe("game store", () => {
     await useGameStore.persist.rehydrate();
 
     expect(useGameStore.getState()).toMatchObject({ lab: createInitialLabState(), bag: snapshot.bag });
-    expect(useGameStore.getState().players[2]).toEqual(player);
+    expect(useGameStore.getState().players[2]).toEqual({ ...player, status: "active" });
     useGameStore.getState().undo();
     expect(useGameStore.getState().lab).toEqual(createInitialLabState());
     expect(useGameStore.getState().players[2]?.knowledge).toBe(3);
@@ -225,10 +225,99 @@ describe("game store", () => {
     expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
     expect(useGameStore.getState().round).toEqual(createInitialRoundState());
     expect(useGameStore.getState().css.tokens).toHaveLength(6);
+    expect(useGameStore.getState().contingency.playerPlans[1]).toHaveLength(2);
+    expect(useGameStore.getState().contingency.playerPlans[4]).toHaveLength(2);
     undo();
     expect(useGameStore.getState().gameStage).toBe("add-players");
     expect(useGameStore.getState().bag).toEqual(setupBag);
     expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss, lab: setupLab });
+    expect(useGameStore.getState().contingency.playerPlans).toEqual({});
+  });
+
+  it("deals the same contingency tokens across a migrated game and its in-game Undo snapshots", async () => {
+    const { bag, css, lab, power, round, timers, unleashedStalkers } = useGameStore.getState();
+    const player = { id: 2, name: "Ada", character: "hacker", knowledge: 0, knowledgeTokenActive: false };
+    const setup = {
+      gameStage: "add-players",
+      players: [null, null, player, null, null],
+      bag, css, lab, power, round, timers, unleashedStalkers,
+    };
+    const playing = { ...setup, gameStage: "players-stage" };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 7,
+      state: {
+        ...playing,
+        css: { ...css, evacuatedPlayerIds: [2] },
+        language: "polish",
+        history: [setup, playing],
+      },
+    }));
+
+    await useGameStore.persist.rehydrate();
+
+    const { contingency, players, history, undo } = useGameStore.getState();
+    expect(contingency.playerPlans[2]).toHaveLength(1);
+    expect(contingency.activePlanRevealed).toBe(false);
+    expect(players[2]?.status).toBe("css");
+    expect(history[0].contingency.playerPlans).toEqual({});
+    expect(history[1].contingency).toEqual(contingency);
+    undo();
+    expect(useGameStore.getState().players[2]?.status).toBe("active");
+    expect(useGameStore.getState().contingency).toEqual(contingency);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().contingency).toEqual(contingency);
+  });
+
+  it("persists draws and returns tokens on death in a single undoable change", async () => {
+    const { updateGame, upsertPlayer, setPlayerStatus, takePlanFromNeutralPool, undo } = useGameStore.getState();
+    updateGame({ gameStage: "add-players" });
+    upsertPlayer(3, { name: "Ada", character: "hacker" });
+    updateGame({ gameStage: "players-stage" });
+    const { contingency: initial } = useGameStore.getState();
+    const drawnPlan = takePlanFromNeutralPool(3, () => 0);
+    const { contingency: drawn, history } = useGameStore.getState();
+    expect(drawnPlan).toBe(initial.neutralPool[0]);
+    expect(drawn.playerPlans[3]).toHaveLength(2);
+
+    setPlayerStatus(3, "dead");
+    setPlayerStatus(3, "dead");
+    expect(takePlanFromNeutralPool(3)).toBeUndefined();
+    const dead = useGameStore.getState();
+    expect(dead.players[3]?.status).toBe("dead");
+    expect(dead.contingency).toEqual({
+      ...drawn,
+      playerPlans: { 3: [] },
+      neutralPool: [...drawn.neutralPool, ...drawn.playerPlans[3]],
+    });
+    expect(dead.history).toHaveLength(history.length + 1);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().contingency).toEqual(dead.contingency);
+    undo();
+    expect(useGameStore.getState().players[3]?.status).toBe("active");
+    expect(useGameStore.getState().contingency).toEqual(drawn);
+    undo();
+    expect(useGameStore.getState().contingency).toEqual(initial);
+  });
+
+  it("only reveals the active contingency during endgame and can undo the reveal", () => {
+    const { contingency, revealActivePlan, updateGame, round, undo } = useGameStore.getState();
+    revealActivePlan();
+    expect(useGameStore.getState().history).toHaveLength(0);
+
+    const changes = {
+      round,
+      contingency: { ...contingency, activePlan: contingency.neutralPool[0], activePlanRevealed: true },
+    };
+    updateGame(changes);
+    expect(useGameStore.getState().contingency).toBe(contingency);
+
+    updateGame({ round: triggerEndGame(round, "time_expired") });
+    revealActivePlan();
+    revealActivePlan();
+    expect(useGameStore.getState().contingency).toEqual({ ...contingency, activePlanRevealed: true });
+    expect(useGameStore.getState().history).toHaveLength(3);
+    undo();
+    expect(useGameStore.getState().contingency).toEqual(contingency);
   });
 
   it("undoes CSS control and boarding, and skips rejected CSS actions in undo history", () => {
@@ -279,6 +368,8 @@ describe("game store", () => {
     expect(resolved.timers.timeSpace).toBe(10);
     expect(resolved.history).toHaveLength(before.history.length + 1);
     expect(resolved.css).toMatchObject({ evacuatedPlayerIds: [0], pods: { A: null, B: null, C: null } });
+    expect(resolved.players[0]?.status).toBe("css");
+    expect(resolved.players[3]?.status).toBe("active");
     expect(resolved.round.eventStepResult).toEqual({
       step: "css-launch",
       triggeredToken: { ...before.css.tokens[0], revealed: true },
@@ -298,6 +389,7 @@ describe("game store", () => {
     expect(useGameStore.getState().round).toEqual(resolved.round);
     undo();
     expect(useGameStore.getState()).toMatchObject({ css: before.css, round: before.round });
+    expect(useGameStore.getState().players[0]?.status).toBe("active");
   });
 
   it("runs the event phase and records colony development with the round transition", () => {

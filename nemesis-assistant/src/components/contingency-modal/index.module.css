@@ -1,0 +1,139 @@
+.dialog {
+  position: fixed;
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #536775;
+  border-radius: 0.75rem;
+  background: #101923;
+  color: #edf4ff;
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: rgb(5 10 16 / 80%);
+}
+
+.private::backdrop {
+  background: #080e15;
+}
+
+.content,
+.players,
+.plans,
+.neutral,
+.activePlan {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.content {
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+}
+
+.content p,
+.activePlan p {
+  font-size: 1rem;
+}
+
+.content h2,
+.content h3,
+.content strong,
+.activePlan h3,
+.activePlan strong {
+  font-weight: 700;
+}
+
+.content h2,
+.locked,
+.activePlan h3 {
+  color: var(--warning-yellow);
+}
+
+.locked,
+.players li,
+.plans li,
+.neutral {
+  padding: 0.75rem;
+  border: 1px solid #536775;
+  border-radius: 0.5rem;
+  background: #172633;
+}
+
+.players li,
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field {
+  margin-bottom: 0.25rem;
+}
+
+.content button,
+.content select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.375rem;
+  background: #223644;
+  color: #edf4ff;
+  font: inherit;
+}
+
+.content :is(button, select):focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}
+
+.content :is(button, select):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.content .reveal {
+  background: var(--warning-yellow);
+  border-color: var(--warning-yellow);
+  color: #151a22;
+  font-weight: 700;
+}
+
+.close,
+.activePlan button {
+  justify-self: start;
+}
+
+.activePlan {
+  padding-top: 0.75rem;
+  border-top: 1px solid #536775;
+}
+
+.activePlan button {
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  color: #a7e4ff;
+}
+
+.activePlan button:focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 36rem) {
+  .players li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .players li button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

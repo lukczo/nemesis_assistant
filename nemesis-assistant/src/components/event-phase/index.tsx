@@ -5,6 +5,7 @@ import { getPendingCssToken } from "../../engine/css";
 import { EVENT_PHASE_ORDER } from "../../engine/round";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
+import { ActiveContingency } from "../contingency-modal";
 import { PowerPanel } from "../power-panel";
 import { AttackTarget } from "./attack-target";
 import cls from "./index.module.css";
@@ -171,6 +172,7 @@ export const EndGameNotice = () => {
           {reason ? t(`eventPhase.endGame.reasons.${reason}`) : t("eventPhase.endGame.title")}
         </h2>
         <p>{t("eventPhase.endGame.followup")}</p>
+        <ActiveContingency />
       </section>
     </div>
   );

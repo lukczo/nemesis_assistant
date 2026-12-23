@@ -246,6 +246,58 @@
     "archivesAction": "Archives (+2)",
     "knowledgeTokenActive": "Knowledge token active"
   },
+  "contingency": {
+    "title": "Contingencies",
+    "activePlan": "Active Contingency",
+    "secretUntilEnd": "Secret until the end of the game",
+    "revealActive": "Reveal the Active Contingency",
+    "neutralPool": "Neutral Pool",
+    "tokenCount_one": "{{count}} token",
+    "tokenCount_other": "{{count}} tokens",
+    "viewer": "Player taking the action",
+    "peekOwn": "Peek at my tokens",
+    "peekPlayer": "Peek at {{player}}’s tokens (Computer / Archive)",
+    "neutralSlot": "Neutral Pool token",
+    "chooseSlot": "Select a token position",
+    "slot": "Position {{number}}",
+    "peekNeutral": "Peek at a Neutral Pool token (Archive)",
+    "takeNeutral": "Take a Neutral Pool token (Alert Room)",
+    "handoffTitle": "Pass the tablet",
+    "handoff": "Pass the device to {{player}}. Tap to reveal the tokens.",
+    "tapToReveal": "Reveal tokens",
+    "privateTitle": "Private token preview",
+    "hideAndClose": "Hide and close",
+    "statusLabel": "{{player}}’s character status",
+    "statuses": {
+      "active": "Active",
+      "dead": "Dead",
+      "isolation": "In the Isolation Room",
+      "bunker": "In the Bunker",
+      "css": "Evacuated in a CSS Pod"
+    },
+    "plans": {
+      "save-all": {
+        "name": "Save everyone",
+        "description": "This plan spares all characters who reached the Bunker, evacuated in a CSS Pod or locked themselves in the Isolation Room."
+      },
+      "kill-isolation": {
+        "name": "Eliminate characters in the Isolation Room",
+        "description": "Characters locked in the Isolation Room die."
+      },
+      "kill-css": {
+        "name": "Eliminate characters in CSS Pods",
+        "description": "Characters who evacuated in CSS Pods die."
+      },
+      "signal": {
+        "name": "Send the Signal",
+        "description": "Only characters who sent the Signal survive in the Bunker or Isolation Room. Characters who evacuated in CSS Pods survive."
+      },
+      "knowledge": {
+        "name": "Knowledge 5 or higher",
+        "description": "Only characters with at least 5 Knowledge survive in the Bunker or Isolation Room. Characters who evacuated in CSS Pods survive."
+      }
+    }
+  },
   "encounter": {
     "open": "Encounter!",
     "title": "Encounter Assistant",

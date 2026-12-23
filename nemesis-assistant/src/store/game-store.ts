@@ -14,6 +14,13 @@ import {
 } from "../engine/bag";
 import type { BagToken, BagTokenKind, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
 import {
+  createInitialContingencyState,
+  returnPlayerPlansToNeutral,
+  revealActivePlan,
+  takePlanFromNeutralPool,
+} from "../engine/contingency";
+import type { ContingencyPlanId, ContingencyState } from "../engine/contingency";
+import {
   createInitialCssState,
   CSS_POD_IDS,
   enterCssPod,
@@ -34,7 +41,7 @@ import {
 } from "../engine/lab";
 import type { LabState, QueenNestOutcome, ResearchObjectType } from "../engine/lab";
 import { removePlayer, upsertPlayer } from "../engine/players";
-import type { PlayerSetupData, PlayersSelection } from "../engine/players";
+import type { Player, PlayerSetupData, PlayerStatus, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
 import type { PowerState, PowerZoneId } from "../engine/power";
 import { advanceEventStep, createInitialRoundState, startEventPhase, triggerEndGame } from "../engine/round";
@@ -71,16 +78,18 @@ export type GlobalState = {
   power: PowerState;
   timers: TimersState;
   css: CssState;
+  contingency: ContingencyState;
   lab: LabState;
   round: GameRound;
 };
 
-const createInitialGameProgress = (playerCount: number) => ({
-  bag: createInitialBag(playerCount),
+const createInitialGameProgress = (playerIds: number[]) => ({
+  bag: createInitialBag(playerIds.length),
   unleashedStalkers: [],
   power: createInitialPowerState(),
   timers: createInitialTimersState(),
   css: createInitialCssState(),
+  contingency: createInitialContingencyState(playerIds),
   lab: createInitialLabState(),
   round: createInitialRoundState(),
 });
@@ -89,7 +98,7 @@ const initialState = (): GlobalState => ({
   language: "polish",
   gameStage: "start",
   players: [undefined, undefined, undefined, undefined, undefined],
-  ...createInitialGameProgress(0),
+  ...createInitialGameProgress([]),
 });
 
 export type GameSnapshot = Omit<GlobalState, "language">;
@@ -97,7 +106,10 @@ type PersistedGame = GlobalState & {
   history: GameSnapshot[];
 };
 type ProgressFields = Pick<GameSnapshot, "power" | "timers" | "css" | "lab" | "round">;
-type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<ProgressFields> & {
+type LegacyPlayer = Omit<Player, "knowledgeTokenActive" | "status"> &
+  Partial<Pick<Player, "knowledgeTokenActive" | "status">>;
+type LegacySnapshot = Pick<GameSnapshot, "gameStage"> & Partial<ProgressFields> & {
+  players: readonly (LegacyPlayer | null)[];
   bag: (BagToken | BagTokenKind | null)[];
   unleashedStalkers: (NightStalker | null)[];
 };
@@ -105,9 +117,12 @@ type LegacyGame = LegacySnapshot & Pick<PersistedGame, "language"> & {
   history: LegacySnapshot[];
 };
 type GameStore = PersistedGame & {
-  updateGame: (changes: Partial<GameSnapshot>) => void;
+  updateGame: (changes: Partial<Omit<GameSnapshot, "contingency">>) => void;
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
+  setPlayerStatus: (playerId: number, status: PlayerStatus) => void;
+  takePlanFromNeutralPool: (playerId: number, rng?: () => number) => ContingencyPlanId | undefined;
+  revealActivePlan: () => void;
   adjustEggsInNest: (delta: number) => void;
   setNestDiscovered: (discovered: boolean) => void;
   researchObject: (playerId: number, objectType: ResearchObjectType) => ReturnType<typeof researchObject>;
@@ -142,9 +157,7 @@ type GameStore = PersistedGame & {
 function snapshot(state: GameSnapshot): GameSnapshot {
   const players: [...PlayersSelection] = [...state.players];
   players.forEach((player, index) => {
-    players[index] = player
-      ? { ...player, knowledgeTokenActive: player.knowledgeTokenActive ?? false }
-      : undefined;
+    if (player) players[index] = { ...player };
   });
   return {
     gameStage: state.gameStage,
@@ -154,22 +167,51 @@ function snapshot(state: GameSnapshot): GameSnapshot {
     power: state.power,
     timers: state.timers,
     css: state.css,
+    contingency: state.contingency,
     lab: state.lab,
     round: state.round,
   };
 }
 
-function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState, initialCss: CssState): GameSnapshot {
+function migrateSnapshot(state: LegacySnapshot, defaults: Pick<GameSnapshot, "power" | "css" | "contingency">): GameSnapshot {
+  const [first, second, third, fourth, fifth] = state.players;
+  const migratePlayer = (player: LegacyPlayer | null | undefined): Player | undefined => player ? {
+    ...player,
+    knowledgeTokenActive: player.knowledgeTokenActive ?? false,
+    status: player.status ?? (state.css?.evacuatedPlayerIds.includes(player.id) ? "css" : "active"),
+  } : undefined;
+  const players: PlayersSelection = [
+    migratePlayer(first), migratePlayer(second), migratePlayer(third), migratePlayer(fourth), migratePlayer(fifth),
+  ];
   return snapshot({
     ...state,
+    players,
     bag: addSurpriseValues(state.bag),
     unleashedStalkers: state.unleashedStalkers.filter((token): token is NightStalker => token !== null),
-    power: state.power ?? initialPower,
+    power: state.power ?? defaults.power,
     timers: state.timers ?? createInitialTimersState(),
-    css: state.css ?? initialCss,
+    css: state.css ?? defaults.css,
+    contingency: defaults.contingency,
     lab: state.lab ?? createInitialLabState(),
     round: state.round ?? createInitialRoundState(),
   });
+}
+
+function recordGameChange(
+  state: GameStore,
+  changes: Partial<Omit<GameSnapshot, "contingency">>,
+  contingency = state.contingency,
+): Partial<GameStore> {
+  const history = [...state.history, snapshot(state)].slice(-30);
+  if (state.gameStage === "add-players" && changes.gameStage === "players-stage") {
+    const playerIds = (changes.players ?? state.players).flatMap((player) => player ? [player.id] : []);
+    return { ...changes, history, ...createInitialGameProgress(playerIds) };
+  }
+
+  changes.players?.forEach((player) => {
+    if (player?.status === "dead") contingency = returnPlayerPlansToNeutral(contingency, player.id);
+  });
+  return { ...changes, history, contingency };
 }
 
 function getColony(state: GameSnapshot): ColonyState {
@@ -207,7 +249,14 @@ function applyEventStep(
       const playerId = state.css.pods[podId];
       return playerId !== null && returnedWithHeavyWoundIds.includes(playerId) ? [{ playerId, podId }] : [];
     });
+    const players: [...PlayersSelection] = [...state.players];
+    players.forEach((player, index) => {
+      if (player?.status === "active" && evacuatedIds.includes(player.id)) {
+        players[index] = { ...player, status: "css" };
+      }
+    });
     state.updateGame({
+      players,
       css: nextState,
       round: {
         ...nextRound,
@@ -267,14 +316,7 @@ function applyEventStep(
 export const useGameStore = create<GameStore>()(persist((set, get) => ({
   ...initialState(),
   history: [],
-  updateGame: (changes) => set((state) => {
-    const next = { ...changes, history: [...state.history, snapshot(state)].slice(-30) };
-    if (state.gameStage === "add-players" && next.gameStage === "players-stage") {
-      const activePlayersCount = (next.players ?? state.players).filter(Boolean).length;
-      return { ...next, ...createInitialGameProgress(activePlayersCount) };
-    }
-    return next;
-  }),
+  updateGame: (changes) => set((state) => recordGameChange(state, changes)),
   upsertPlayer: (slotIndex, data) => {
     const state = get();
     const players = upsertPlayer(state.players, slotIndex, data);
@@ -284,6 +326,35 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     const players = removePlayer(state.players, slotIndex);
     if (players !== state.players) state.updateGame({ players });
+  },
+  setPlayerStatus: (playerId, status) => {
+    const state = get();
+    const index = state.players.findIndex((player) => player?.id === playerId);
+    const player = state.players[index];
+    if (!player || player.status === status) return;
+
+    const players: [...PlayersSelection] = [...state.players];
+    players[index] = { ...player, status };
+    state.updateGame({ players });
+  },
+  takePlanFromNeutralPool: (playerId, rng) => {
+    const state = get();
+    if (state.gameStage !== "players-stage" || state.round.phase !== "player-phase" ||
+      !state.players.some((player) => player?.id === playerId && player.status === "active")) return;
+
+    const contingency = takePlanFromNeutralPool(state.contingency, playerId, rng);
+    if (contingency === state.contingency) return;
+
+    set(recordGameChange(state, {}, contingency));
+    const plans = contingency.playerPlans[playerId];
+    return plans[plans.length - 1];
+  },
+  revealActivePlan: () => {
+    const state = get();
+    if (state.round.phase !== "endgame") return;
+
+    const contingency = revealActivePlan(state.contingency);
+    if (contingency !== state.contingency) set(recordGameChange(state, {}, contingency));
   },
   adjustEggsInNest: (delta) => {
     const state = get();
@@ -391,7 +462,8 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
   enterCssPod: (podId, playerId) => {
     const state = get();
-    if (state.round.phase !== "player-phase" || !state.players.some((player) => player?.id === playerId)) return;
+    if (state.round.phase !== "player-phase" ||
+      !state.players.some((player) => player?.id === playerId && player.status === "active")) return;
 
     const css = enterCssPod(state.css, state.timers.timeSpace, podId, playerId);
     if (css !== state.css) state.updateGame({ css });
@@ -438,21 +510,28 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 7,
+  version: 8,
   migrate: (persisted) => {
     const state = persisted as LegacyGame;
-    const initialPower = state.power ?? createInitialPowerState();
-    const initialCss = state.css ?? createInitialCssState();
+    const power = state.power ?? createInitialPowerState();
+    const css = state.css ?? createInitialCssState();
+    const setup = createInitialContingencyState([]);
+    const dealt = createInitialContingencyState(state.players.flatMap((player) => player ? [player.id] : []));
+    const migrate = (previous: LegacySnapshot) => migrateSnapshot(previous, {
+      power,
+      css,
+      contingency: previous.gameStage === "players-stage" ? dealt : setup,
+    });
     return {
-      ...migrateSnapshot(state, initialPower, initialCss),
+      ...migrate(state),
       language: state.language,
-      history: state.history.map((previous) => migrateSnapshot(previous, initialPower, initialCss)),
+      history: state.history.map(migrate),
     };
   },
 }));
 
 // Adapter keeps the existing screens' field-based interface during migration.
-export function useGlobalState<K extends keyof GlobalState>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
+export function useGlobalState<K extends Exclude<keyof GlobalState, "contingency">>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
   const value = useGameStore((state) => state[key]);
   const updateGame = useGameStore((state) => state.updateGame);
   const setLanguage = useGameStore((state) => state.setLanguage);

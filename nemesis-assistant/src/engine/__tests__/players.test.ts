@@ -16,6 +16,7 @@ const player = (id: number, character?: CharacterClasses): Player => ({
   character,
   knowledge: 0,
   knowledgeTokenActive: false,
+  status: "active",
 });
 
 describe("player setup", () => {
@@ -46,7 +47,7 @@ describe("player setup", () => {
     });
     expect(empty[4]).toBeUndefined();
     expect(selected[4]).toEqual({
-      id: 4, name: "Ada", character: "rabbit", knowledge: 3, knowledgeTokenActive: false,
+      id: 4, name: "Ada", character: "rabbit", knowledge: 3, knowledgeTokenActive: false, status: "active",
     });
 
     Object.freeze(selected[4]);

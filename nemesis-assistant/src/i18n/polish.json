@@ -247,6 +247,59 @@
     "archivesAction": "Archiwum (+2)",
     "knowledgeTokenActive": "Żeton Wiedzy aktywny"
   },
+  "contingency": {
+    "title": "Plany Awaryjne",
+    "activePlan": "Obowiązujący plan awaryjny",
+    "secretUntilEnd": "Tajny do końca gry",
+    "revealActive": "Odsłoń obowiązujący plan",
+    "neutralPool": "Pula neutralna",
+    "tokenCount_one": "{{count}} żeton",
+    "tokenCount_few": "{{count}} żetony",
+    "tokenCount_many": "{{count}} żetonów",
+    "viewer": "Gracz wykonujący akcję",
+    "peekOwn": "Podejrzyj moje żetony",
+    "peekPlayer": "Podejrzyj żetony gracza {{player}} (komputer / Archiwum)",
+    "neutralSlot": "Żeton z puli neutralnej",
+    "chooseSlot": "Wybierz pozycję żetonu",
+    "slot": "Pozycja {{number}}",
+    "peekNeutral": "Podejrzyj z puli neutralnej (Archiwum)",
+    "takeNeutral": "Pobierz z puli neutralnej (Centrum szybkiego reagowania)",
+    "handoffTitle": "Przekaż tablet",
+    "handoff": "Przekaż urządzenie graczowi {{player}}. Dotknij, aby odsłonić żetony.",
+    "tapToReveal": "Odsłoń żetony",
+    "privateTitle": "Prywatny podgląd żetonów",
+    "hideAndClose": "Ukryj i zamknij",
+    "statusLabel": "Status postaci gracza {{player}}",
+    "statuses": {
+      "active": "Aktywna",
+      "dead": "Martwa",
+      "isolation": "W Izolatce",
+      "bunker": "W Bunkrze",
+      "css": "Ewakuowana w kapsule SWC"
+    },
+    "plans": {
+      "save-all": {
+        "name": "Ocalenie wszystkich",
+        "description": "Plan nie eliminuje żadnej z postaci, które dotarły do Bunkra, ewakuowały się kapsułą SWC lub zamknęły się w Izolatce."
+      },
+      "kill-isolation": {
+        "name": "Likwidacja w Izolatce",
+        "description": "Postacie zamknięte w Izolatce giną."
+      },
+      "kill-css": {
+        "name": "Likwidacja w kapsułach SWC",
+        "description": "Postacie ewakuowane w kapsułach SWC giną."
+      },
+      "signal": {
+        "name": "Wysłanie sygnału",
+        "description": "W Bunkrze i Izolatce przeżywają tylko postacie, które wysłały sygnał. Postacie ewakuowane w kapsułach SWC przeżywają."
+      },
+      "knowledge": {
+        "name": "Wiedza na poziomie 5 lub wyższym",
+        "description": "W Bunkrze i Izolatce przeżywają tylko postacie z co najmniej 5 punktami Wiedzy. Postacie ewakuowane w kapsułach SWC przeżywają."
+      }
+    }
+  },
   "encounter": {
     "open": "Spotkanie!",
     "title": "Asystent Spotkania",
