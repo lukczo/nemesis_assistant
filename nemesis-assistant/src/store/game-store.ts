@@ -2,15 +2,17 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { GameStage, NightStalker } from "../shared-types";
 import {
+  addSurpriseValues,
   addTokenToBag,
   createInitialBag,
   developColony,
   drawForEncounter,
+  getTokenKind,
   removeUnleashed,
   replenishAfterLastBlank,
   returnUnleashedToBag,
 } from "../engine/bag";
-import type { BagToken, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
+import type { BagToken, BagTokenKind, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
 import {
   createInitialCssState,
   CSS_POD_IDS,
@@ -20,6 +22,8 @@ import {
   resolveCssLaunch,
 } from "../engine/css";
 import type { CssPodId, CssState, CssToken } from "../engine/css";
+import { resolveEncounter } from "../engine/encounter";
+import type { EncounterOptions, EncounterResolution } from "../engine/encounter";
 import { removePlayer, upsertPlayer } from "../engine/players";
 import type { PlayerSetupData, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
@@ -45,7 +49,7 @@ type EventStepResult =
     returnedWithHeavyWounds: { playerId: number; podId: CssPodId }[];
   }
   | { step: "time-track"; events: TimeTrackEvent[]; isolationOpened: boolean }
-  | { step: "colony-development"; drawnToken: BagToken | null };
+  | { step: "colony-development"; drawnToken: BagTokenKind | null };
 
 type GameRound = RoundState & { eventStepResult?: EventStepResult };
 
@@ -83,7 +87,7 @@ type PersistedGame = GlobalState & {
 };
 type RoundFields = Pick<GameSnapshot, "power" | "timers" | "css" | "round">;
 type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<RoundFields> & {
-  bag: (BagToken | null)[];
+  bag: (BagToken | BagTokenKind | null)[];
   unleashedStalkers: (NightStalker | null)[];
 };
 type LegacyGame = LegacySnapshot & Pick<PersistedGame, "language"> & {
@@ -93,10 +97,11 @@ type GameStore = PersistedGame & {
   updateGame: (changes: Partial<GameSnapshot>) => void;
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
-  drawForEncounter: (rng?: () => number) => EncounterResult;
+  drawForEncounter: (rng?: () => number) => Omit<EncounterResult, "drawnToken"> & { drawnToken: BagTokenKind | undefined };
+  triggerEncounter: (options: EncounterOptions, rng?: () => number) => EncounterResolution;
   replenishAfterLastBlank: () => boolean;
   developColony: (rng?: () => number) => ColonyDevelopmentResult;
-  addTokenToBag: (token: BagToken) => void;
+  addTokenToBag: (token: BagTokenKind) => void;
   returnUnleashedToBag: (stalker: NightStalker) => void;
   removeUnleashed: (stalker: NightStalker) => void;
   startEventPhase: () => void;
@@ -139,7 +144,7 @@ function snapshot(state: GameSnapshot): GameSnapshot {
 function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState, initialCss: CssState): GameSnapshot {
   return snapshot({
     ...state,
-    bag: state.bag.map((token) => token ?? "blank"),
+    bag: addSurpriseValues(state.bag),
     unleashedStalkers: state.unleashedStalkers.filter((token): token is NightStalker => token !== null),
     power: state.power ?? initialPower,
     timers: state.timers ?? createInitialTimersState(),
@@ -256,6 +261,12 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     const result = drawForEncounter(getColony(state), rng);
     updateColony(state, result.nextState);
+    return { ...result, drawnToken: result.drawnToken && getTokenKind(result.drawnToken) };
+  },
+  triggerEncounter: (options, rng) => {
+    const state = get();
+    const result = resolveEncounter(getColony(state), options, rng);
+    updateColony(state, result.nextState);
     return result;
   },
   replenishAfterLastBlank: () => {
@@ -360,7 +371,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 5,
+  version: 6,
   migrate: (persisted) => {
     const state = persisted as LegacyGame;
     const initialPower = state.power ?? createInitialPowerState();

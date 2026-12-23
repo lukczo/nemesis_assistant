@@ -6,6 +6,7 @@ import { EVENT_PHASE_ORDER } from "../../engine/round";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
 import { PowerPanel } from "../power-panel";
+import { AttackTarget } from "./attack-target";
 import cls from "./index.module.css";
 
 export const EventPhase = () => {
@@ -95,11 +96,14 @@ export const EventPhase = () => {
           ) : <p>{t("timeTrack.field", { field: timeSpace })}</p>
         )}
         {step === "alien-attacks" && (
-          <ul className={cls.checklist}>
-            <li>{t("eventPhase.attacks.target")}</li>
-            <li>{t("eventPhase.attacks.card")}</li>
-            <li>{t("eventPhase.attacks.darkness")}</li>
-          </ul>
+          <>
+            <ul className={cls.checklist}>
+              <li>{t("eventPhase.attacks.target")}</li>
+              <li>{t("eventPhase.attacks.card")}</li>
+              <li>{t("eventPhase.attacks.darkness")}</li>
+            </ul>
+            <AttackTarget players={players} />
+          </>
         )}
         {step === "fire-damage" && <p>{t("eventPhase.fireReminder")}</p>}
         {step === "event-card" && (

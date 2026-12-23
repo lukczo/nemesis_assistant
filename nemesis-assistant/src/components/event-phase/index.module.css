@@ -116,3 +116,52 @@
 .endGame h2 {
   color: #ffc0b5;
 }
+
+.targetHelper {
+  border: 1px solid #4a5d6e;
+  border-radius: 0.35rem;
+  background: #192633;
+  font-size: 1rem;
+}
+
+.targetHelper summary {
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  color: #a7e4ff;
+  cursor: pointer;
+}
+
+.targetFields {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+}
+
+.targetField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.targetField :is(input, select) {
+  width: min(100%, 12rem);
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.35rem;
+  background: #101923;
+  color: #edf4ff;
+  font: inherit;
+}
+
+.targetField input::placeholder {
+  color: #b6cadd;
+}
+
+.targetHelper :is(summary, select, input):focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}

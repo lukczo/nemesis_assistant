@@ -1,0 +1,157 @@
+.dialog {
+  width: min(calc(100% - 1.5rem), 32rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 1px solid #7693a9;
+  border-radius: 0.75rem;
+  background: #101923;
+  color: #edf4ff;
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem;
+  border-bottom: 1px solid #7693a9;
+  background: linear-gradient(90deg, rgb(9 17 26 / 95%), rgb(9 17 26 / 65%)),
+    url("../../assets/background/encounter.jpg") center / cover;
+}
+
+.header h2,
+.content h3 {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.content,
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.content {
+  gap: 1rem;
+  padding: 1rem;
+  font-size: 1rem;
+}
+
+.dialog button,
+.dialog select {
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.35rem;
+  background: #223644;
+  color: #edf4ff;
+  font: inherit;
+}
+
+.dialog :is(button, select, input, [tabindex]):focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}
+
+.dialog .primary,
+.dialog button[aria-pressed="true"],
+button.open[aria-haspopup] {
+  border-color: var(--warning-yellow);
+  background: var(--warning-yellow);
+  color: #101923;
+  font-weight: 700;
+}
+
+.dialog .primary:disabled,
+button.open[aria-haspopup]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.open {
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 0.35rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lighting,
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lighting {
+  justify-content: space-between;
+}
+
+.switch {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--warning-yellow);
+}
+
+.handField {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.handSizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.stalker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stalker img {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+}
+
+.comparison {
+  font-weight: 700;
+}
+
+.banner {
+  padding: 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.attack {
+  color: #ffc0b5;
+  background: #561f28;
+}
+
+.safe {
+  color: #c1f0ce;
+  background: #183c31;
+}

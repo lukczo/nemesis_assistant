@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addSurpriseValues, getTokenKind } from "../../engine/bag";
 import { createInitialCssState } from "../../engine/css";
 import { createInitialPowerState } from "../../engine/power";
 import { createInitialRoundState } from "../../engine/round";
@@ -29,7 +30,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(5);
+    expect(saved.version).toBe(6);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -68,7 +69,7 @@ describe("game store", () => {
     await useGameStore.persist.rehydrate();
     const updatedPlayer = { ...player, knowledgeTokenActive: false };
     expect(useGameStore.getState().players).toEqual([undefined, undefined, updatedPlayer, undefined, undefined]);
-    expect(useGameStore.getState().bag).toEqual(["adult", "blank"]);
+    expect(useGameStore.getState().bag).toEqual(addSurpriseValues(["adult", "blank"]));
     useGameStore.getState().undo();
     expect(useGameStore.getState().gameStage).toBe("add-players");
     expect(useGameStore.getState().players[2]).toEqual(updatedPlayer);
@@ -90,10 +91,10 @@ describe("game store", () => {
 
     await useGameStore.persist.rehydrate();
 
-    expect(useGameStore.getState().bag).toEqual(["creeper", "blank"]);
+    expect(useGameStore.getState().bag).toEqual(addSurpriseValues(["creeper", "blank"]));
     expect(useGameStore.getState().unleashedStalkers).toEqual(["queen", "adult"]);
     expect(useGameStore.getState().history.map(({ bag }) => bag)).toEqual([
-      ["blank", "adult"],
+      addSurpriseValues(["blank", "adult"]),
       ["blank"],
     ]);
     useGameStore.getState().undo();
@@ -117,7 +118,7 @@ describe("game store", () => {
     await useGameStore.persist.rehydrate();
 
     const { power, bag, timers, round, undo } = useGameStore.getState();
-    expect(bag).toEqual(["queen", "blank"]);
+    expect(bag).toEqual(addSurpriseValues(["queen", "blank"]));
     expect(timers).toEqual(createInitialTimersState());
     expect(round).toEqual(createInitialRoundState());
     expect(Object.values(power.zones).filter((token) => token.isActive)).toHaveLength(2);
@@ -127,7 +128,7 @@ describe("game store", () => {
 
   it("deals a single CSS schedule across a version 4 save and all its undo snapshots", async () => {
     const { gameStage, players, bag, unleashedStalkers, power, timers, round } = useGameStore.getState();
-    const snapshot = { gameStage, players, bag, unleashedStalkers, power, timers, round };
+    const snapshot = { gameStage, players, bag: bag.map(getTokenKind), unleashedStalkers, power, timers, round };
     data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
       version: 4,
       state: {
@@ -150,6 +151,30 @@ describe("game store", () => {
     expect(useGameStore.getState()).toMatchObject({ css, timers: { timeSpace: 9 } });
   });
 
+  it("adds encounter values to version 5 bags and preserves them through Undo and reload", async () => {
+    const { gameStage, players, unleashedStalkers, power, timers, css, round } = useGameStore.getState();
+    const snapshot = { gameStage, players, unleashedStalkers, power, timers, css, round };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 5,
+      state: {
+        ...snapshot,
+        language: "polish",
+        bag: ["blank", "adult"],
+        history: [{ ...snapshot, bag: ["blank", "adult", "adult"] }],
+      },
+    }));
+
+    await useGameStore.persist.rehydrate();
+
+    const { bag, history, undo } = useGameStore.getState();
+    expect(bag).toMatchObject(["blank", { kind: "adult", surpriseLight: 2, surpriseDark: 3 }]);
+    expect(history[0].bag).toMatchObject(["blank", bag[1], { kind: "adult", surpriseLight: 3, surpriseDark: 4 }]);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().bag).toEqual(bag);
+    undo();
+    expect(useGameStore.getState().bag).toEqual(history[0].bag);
+  });
+
   it("initializes the game for the occupied slots and undoes the setup transition", () => {
     const { upsertPlayer, updateGame, undo } = useGameStore.getState();
     const setupBag = useGameStore.getState().bag;
@@ -166,7 +191,7 @@ describe("game store", () => {
 
     expect(useGameStore.getState().gameStage).toBe("players-stage");
     expect(useGameStore.getState().bag).toHaveLength(12);
-    expect(useGameStore.getState().bag.filter((token) => token === "adult")).toHaveLength(5);
+    expect(useGameStore.getState().bag.map(getTokenKind).filter((token) => token === "adult")).toHaveLength(5);
     expect(useGameStore.getState().power.backupPowerActive).toBe(false);
     expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
     expect(useGameStore.getState().round).toEqual(createInitialRoundState());
@@ -248,7 +273,7 @@ describe("game store", () => {
 
   it("runs the event phase and records colony development with the round transition", () => {
     const { updateGame, startEventPhase, nextEventStep, undo } = useGameStore.getState();
-    updateGame({ bag: ["larva", "queen"] });
+    updateGame({ bag: addSurpriseValues(["larva", "queen"]) });
 
     startEventPhase();
     const steps = ["css-launch", "time-track", "alien-attacks", "fire-damage", "event-card", "colony-development"];
@@ -259,11 +284,11 @@ describe("game store", () => {
     const beforeDevelopment = useGameStore.getState();
     expect(beforeDevelopment.round.eventStep).toBe("colony-development");
     expect(beforeDevelopment.timers.timeSpace).toBe(14);
-    expect(beforeDevelopment.bag).toEqual(["larva", "queen"]);
+    expect(beforeDevelopment.bag.map(getTokenKind)).toEqual(["larva", "queen"]);
 
     expect(nextEventStep(() => 0)?.drawnToken).toBe("larva");
     expect(useGameStore.getState().round).toMatchObject({ roundNumber: 2, phase: "player-phase", eventStep: null });
-    expect(useGameStore.getState().bag).toEqual(["queen", "adult"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["queen", "adult"]);
     expect(useGameStore.getState().history).toHaveLength(beforeDevelopment.history.length + 1);
     undo();
     expect(useGameStore.getState()).toMatchObject({ round: beforeDevelopment.round, bag: beforeDevelopment.bag });
@@ -297,7 +322,7 @@ describe("game store", () => {
 
   it("keeps the resolved time and colony steps visible until confirmation without applying them twice", async () => {
     const { updateGame, startEventPhase, continueEventStep, resolveEventStep, undo } = useGameStore.getState();
-    updateGame({ power: createInitialPowerState(() => 0.99), bag: ["larva"] });
+    updateGame({ power: createInitialPowerState(() => 0.99), bag: addSurpriseValues(["larva"]) });
     startEventPhase();
     continueEventStep("css-launch");
     continueEventStep("time-track");
@@ -321,7 +346,7 @@ describe("game store", () => {
 
     resolveEventStep("colony-development", () => 0);
     resolveEventStep("colony-development", () => 0);
-    expect(useGameStore.getState().bag).toEqual(["adult"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["adult"]);
     expect(useGameStore.getState().round).toMatchObject({
       eventStep: "colony-development",
       roundNumber: 1,
@@ -333,13 +358,13 @@ describe("game store", () => {
     await useGameStore.persist.rehydrate();
     continueEventStep("colony-development");
     expect(useGameStore.getState().round).toMatchObject({ phase: "player-phase", roundNumber: 2 });
-    expect(useGameStore.getState().bag).toEqual(["adult"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["adult"]);
     undo();
     expect(useGameStore.getState().round.eventStepResult).toEqual({
       step: "colony-development", drawnToken: "larva",
     });
     undo();
-    expect(useGameStore.getState().bag).toEqual(["larva"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["larva"]);
     expect(useGameStore.getState().round.eventStepResult).toBeUndefined();
   });
 
@@ -425,7 +450,7 @@ describe("game store", () => {
       updateGame, drawForEncounter, developColony, addTokenToBag, returnUnleashedToBag,
       removeUnleashed, undo,
     } = useGameStore.getState();
-    updateGame({ bag: ["adult", "blank"], unleashedStalkers: ["queen"] });
+    updateGame({ bag: addSurpriseValues(["adult", "blank"]), unleashedStalkers: ["queen"] });
 
     expect(drawForEncounter(() => 0).drawnToken).toBe("adult");
     expect(developColony(() => 0).drawnToken).toBe("blank");
@@ -434,26 +459,26 @@ describe("game store", () => {
     removeUnleashed("adult");
 
     expect(useGameStore.getState().history).toHaveLength(6);
-    expect(useGameStore.getState().bag).toEqual(["blank", "adult", "larva", "queen"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["blank", "adult", "larva", "queen"]);
     expect(useGameStore.getState().unleashedStalkers).toEqual([]);
     undo();
     expect(useGameStore.getState().unleashedStalkers).toEqual(["adult"]);
     undo();
-    expect(useGameStore.getState().bag).toEqual(["blank", "adult", "larva"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["blank", "adult", "larva"]);
     expect(useGameStore.getState().unleashedStalkers).toEqual(["queen", "adult"]);
     undo();
-    expect(useGameStore.getState().bag).toEqual(["blank", "adult"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["blank", "adult"]);
     undo();
     expect(useGameStore.getState().bag).toEqual(["blank"]);
     undo();
-    expect(useGameStore.getState().bag).toEqual(["adult", "blank"]);
+    expect(useGameStore.getState().bag).toEqual(addSurpriseValues(["adult", "blank"]));
     expect(useGameStore.getState().unleashedStalkers).toEqual(["queen"]);
   });
 
   it("does not add Undo entries for colony actions that leave the token pools unchanged", () => {
     const { updateGame, drawForEncounter, developColony, returnUnleashedToBag, removeUnleashed } =
       useGameStore.getState();
-    updateGame({ bag: ["blank", "queen"], unleashedStalkers: ["adult"] });
+    updateGame({ bag: addSurpriseValues(["blank", "queen"]), unleashedStalkers: ["adult"] });
     const { history } = useGameStore.getState();
 
     expect(drawForEncounter(() => 0).isLastBlank).toBe(false);
@@ -467,7 +492,7 @@ describe("game store", () => {
 
   it("records the adult added after the last blank only on confirmation", () => {
     const { updateGame, drawForEncounter, replenishAfterLastBlank, undo } = useGameStore.getState();
-    updateGame({ bag: ["blank", "adult"] });
+    updateGame({ bag: addSurpriseValues(["blank", "adult"]) });
     drawForEncounter(() => 0.75);
     const { history } = useGameStore.getState();
 
@@ -477,11 +502,28 @@ describe("game store", () => {
 
     expect(replenishAfterLastBlank()).toBe(true);
     expect(replenishAfterLastBlank()).toBe(false);
-    expect(useGameStore.getState().bag).toEqual(["blank", "adult"]);
+    expect(useGameStore.getState().bag.map(getTokenKind)).toEqual(["blank", "adult"]);
     expect(useGameStore.getState().history).toHaveLength(history.length + 1);
     undo();
     expect(useGameStore.getState().bag).toEqual(["blank"]);
     expect(useGameStore.getState().unleashedStalkers).toEqual(["adult"]);
+  });
+
+  it("undoes a resolved encounter in one step and restores the exact token", () => {
+    const { updateGame, triggerEncounter, undo } = useGameStore.getState();
+    const adult = { kind: "adult", surpriseLight: 3, surpriseDark: 5 } as const;
+    updateGame({ bag: ["blank", adult] });
+    const { history } = useGameStore.getState();
+
+    expect(triggerEncounter({ isDark: true, handSize: 3 }, () => 0.75)).toMatchObject({
+      type: "stalker",
+      surpriseAttack: true,
+    });
+    expect(useGameStore.getState().unleashedStalkers).toEqual(["adult"]);
+    expect(useGameStore.getState().history).toHaveLength(history.length + 1);
+    undo();
+    expect(useGameStore.getState().bag).toEqual(["blank", adult]);
+    expect(useGameStore.getState().unleashedStalkers).toEqual([]);
   });
 
   it("commits player edits and removal through undo without saving rejected edits", () => {

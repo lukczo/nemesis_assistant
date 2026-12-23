@@ -165,7 +165,13 @@
     "attacks": {
       "target": "Wybierz postać w pomieszczeniu Łowcy z najmniejszą liczbą kart akcji na ręce. Remis rozstrzyga kolejność graczy.",
       "card": "Dobierz kartę ataku i rozpatrz ją, jeśli symbol pasuje do atakującego Łowcy.",
-      "darkness": "W ciemności rozpatrz też dodatkowy efekt z ramki „W ciemności”."
+      "darkness": "W ciemności rozpatrz też dodatkowy efekt z ramki „W ciemności”.",
+      "helper": "Pomocnik wyboru celu",
+      "candidates": "Wpisz liczbę kart akcji graczy w pomieszczeniu Łowcy. Pozostałe pola zostaw puste. Kolejność graczy odpowiada kolejności miejsc w aplikacji.",
+      "firstPlayer": "Posiadacz znacznika pierwszego gracza",
+      "chooseFirstPlayer": "Wybierz gracza",
+      "outsideRoom": "Poza pomieszczeniem",
+      "selected": "Łowca atakuje gracza {{player}} (liczba kart na ręce: {{cards}})."
     },
     "fireReminder": "Zadaj 1 obrażenie każdemu Nocnemu Łowcy w pomieszczeniu z pożarem.",
     "card": {
@@ -196,6 +202,28 @@
         "base_destroyed": "Autodestrukcja zniszczyła bazę."
       }
     }
+  },
+  "encounter": {
+    "open": "Spotkanie!",
+    "title": "Asystent Spotkania",
+    "zone": "Strefa zasilania",
+    "light": "Światło",
+    "dark": "Ciemność",
+    "inDarkness": "W ciemności",
+    "useZone": "Użyj oświetlenia strefy",
+    "handSize": "Karty na ręce, w tym karty skażenia",
+    "sixPlus": "6+",
+    "resolve": "Rozegraj spotkanie",
+    "removeNoise": "Usuń znaczniki szmerów z korytarzy prowadzących do pomieszczenia, w tym z korytarzy technicznych, jeśli jest do nich wejście.",
+    "placeStalker": "Umieść figurkę Łowcy w pomieszczeniu spotkania.",
+    "upperValue": "Światło. Obowiązuje górna liczba na żetonie.",
+    "lowerValue": "Ciemność. Obowiązuje dolna liczba na żetonie.",
+    "comparison": "Karty na ręce ({{cards}}) · próg żetonu ({{threshold}})",
+    "attack": "ATAK Z ZASKOCZENIA",
+    "safe": "BEZPIECZNIE",
+    "attackCard": "Dobierz kartę ataku dla postaci, która wywołała spotkanie. Rozpatrz efekt, jeśli symbol pasuje do Łowcy.",
+    "blankNoise": "Umieść znaczniki szmerów we wszystkich korytarzach prowadzących do pomieszczenia, w tym w korytarzach technicznych, jeśli jest do nich wejście. Pusty żeton wrócił do worka.",
+    "adultAdded": "Do worka dodano żeton dorosłego osobnika."
   },
   "colony": {
     "manage": "Zarządzaj kolonią",

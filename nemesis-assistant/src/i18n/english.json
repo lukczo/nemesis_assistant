@@ -164,7 +164,13 @@
     "attacks": {
       "target": "Target the character in the Stalker's room with the fewest Action cards in hand. Break ties in player order.",
       "card": "Draw an Attack card and resolve it if its symbol matches the attacking Stalker.",
-      "darkness": "In darkness, also resolve the effect in the In Darkness box."
+      "darkness": "In darkness, also resolve the effect in the In Darkness box.",
+      "helper": "Attack Target Helper",
+      "candidates": "Enter Action card counts for players in the Stalker's room. Leave the other fields blank. The app uses player slot order around the table.",
+      "firstPlayer": "First Player token holder",
+      "chooseFirstPlayer": "Select a player",
+      "outsideRoom": "Outside the room",
+      "selected": "The Stalker attacks {{player}} (cards in hand: {{cards}})."
     },
     "fireReminder": "Deal 1 damage to each Night Stalker in a room with a Fire marker.",
     "card": {
@@ -195,6 +201,28 @@
         "base_destroyed": "Self-destruct destroyed the facility."
       }
     }
+  },
+  "encounter": {
+    "open": "Encounter!",
+    "title": "Encounter Assistant",
+    "zone": "Power zone",
+    "light": "Light",
+    "dark": "Darkness",
+    "inDarkness": "In Darkness",
+    "useZone": "Use zone lighting",
+    "handSize": "Cards in hand, including Contamination cards",
+    "sixPlus": "6+",
+    "resolve": "Resolve Encounter",
+    "removeNoise": "Remove Noise markers from all Corridors connected to the room, including Technical Corridors if there is an entrance.",
+    "placeStalker": "Place the Stalker miniature in the Encounter room.",
+    "upperValue": "Light. Use the upper number on the token.",
+    "lowerValue": "Darkness. Use the lower number on the token.",
+    "comparison": "Cards in hand ({{cards}}) · token threshold ({{threshold}})",
+    "attack": "SURPRISE ATTACK",
+    "safe": "SAFE",
+    "attackCard": "Draw an Attack card for the character who triggered the Encounter. Resolve the effect if the symbol matches the Stalker.",
+    "blankNoise": "Place Noise markers in every Corridor connected to the room, including Technical Corridors if there is an entrance. The blank token is back in the bag.",
+    "adultAdded": "An Adult Stalker token was added to the bag."
   },
   "colony": {
     "manage": "Manage colony",

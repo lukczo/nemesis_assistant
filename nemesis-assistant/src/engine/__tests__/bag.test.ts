@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  addSurpriseValues,
   addTokenToBag,
   createInitialBag,
   developColony,
   drawForEncounter,
   getBagSummary,
+  getTokenKind,
   removeUnleashed,
   replenishAfterLastBlank,
   returnUnleashedToBag,
 } from "../bag";
-import type { BagToken, ColonyState } from "../bag";
+import type { BagTokenKind, ColonyState } from "../bag";
 
-function frozenColony(bag: BagToken[], unleashed: ColonyState["unleashed"] = []): ColonyState {
+function frozenColony(kinds: BagTokenKind[], unleashed: ColonyState["unleashed"] = []): ColonyState {
+  const bag = addSurpriseValues(kinds);
   Object.freeze(bag);
   Object.freeze(unleashed);
   return Object.freeze({ bag, unleashed });
@@ -35,8 +38,8 @@ describe("drawForEncounter", () => {
     const rng = vi.fn(() => 0.9);
 
     expect(drawForEncounter(state, rng)).toEqual({
-      nextState: { bag: ["adult", "blank"], unleashed: ["creeper", "adult"] },
-      drawnToken: "adult",
+      nextState: { bag: state.bag.slice(0, 2), unleashed: ["creeper", "adult"] },
+      drawnToken: state.bag[2],
       isLastBlank: false,
     });
     expect(rng).toHaveBeenCalledTimes(1);
@@ -65,13 +68,13 @@ describe("drawForEncounter", () => {
 describe("replenishAfterLastBlank", () => {
   it("adds a confirmed adult exactly once while only the blank remains", () => {
     const state = frozenColony(["blank"], ["adult"]);
-    const nextState = replenishAfterLastBlank(state);
+    const nextState = replenishAfterLastBlank(state, () => 0);
 
-    expect(nextState).toEqual({ bag: ["blank", "adult"], unleashed: ["adult"] });
+    expect(nextState).toEqual({ bag: addSurpriseValues(["blank", "adult"]), unleashed: ["adult"] });
     expect(replenishAfterLastBlank(nextState)).toBe(nextState);
   });
 
-  const otherBags: { bag: BagToken[] }[] = [
+  const otherBags: { bag: BagTokenKind[] }[] = [
     { bag: [] }, { bag: ["adult"] }, { bag: ["blank", "queen"] },
   ];
 
@@ -82,7 +85,7 @@ describe("replenishAfterLastBlank", () => {
 });
 
 describe("developColony", () => {
-  const cases: { token: BagToken; expectedBag: BagToken[]; effect: string }[] = [
+  const cases: { token: BagTokenKind; expectedBag: BagTokenKind[]; effect: string }[] = [
     { token: "larva", expectedBag: ["queen", "adult", "adult"], effect: "none" },
     { token: "creeper", expectedBag: ["queen", "adult", "breeder"], effect: "none" },
     { token: "blank", expectedBag: ["queen", "blank", "adult", "adult"], effect: "none" },
@@ -95,12 +98,13 @@ describe("developColony", () => {
     const state = frozenColony(["queen", token, "adult"], ["larva"]);
     const rng = vi.fn(() => 0.5);
 
-    expect(developColony(state, rng)).toEqual({
-      nextState: { bag: expectedBag, unleashed: ["larva"] },
-      drawnToken: token,
-      effect,
-    });
-    expect(rng).toHaveBeenCalledTimes(1);
+    const { nextState, drawnToken, effect: actualEffect } = developColony(state, rng);
+
+    expect(nextState.bag.map(getTokenKind)).toEqual(expectedBag);
+    expect(nextState.unleashed).toEqual(["larva"]);
+    expect(drawnToken).toBe(token);
+    expect(actualEffect).toBe(effect);
+    expect(rng).toHaveBeenCalledTimes(effect === "none" ? 2 : 1);
   });
 });
 
@@ -124,8 +128,8 @@ describe("colony token changes", () => {
   it.each(["queen", "blank"] as const)("adds %s only to the bag", (token) => {
     const state = frozenColony(["blank"], ["creeper"]);
 
-    expect(addTokenToBag(state, token)).toEqual({
-      bag: ["blank", token],
+    expect(addTokenToBag(state, token, () => 0)).toEqual({
+      bag: addSurpriseValues(["blank", token]),
       unleashed: ["creeper"],
     });
   });
@@ -133,8 +137,8 @@ describe("colony token changes", () => {
   it("returns exactly one matching stalker to the bag", () => {
     const state = frozenColony(["blank"], ["adult", "queen", "adult"]);
 
-    expect(returnUnleashedToBag(state, "adult")).toEqual({
-      bag: ["blank", "adult"],
+    expect(returnUnleashedToBag(state, "adult", () => 0)).toEqual({
+      bag: addSurpriseValues(["blank", "adult"]),
       unleashed: ["queen", "adult"],
     });
   });

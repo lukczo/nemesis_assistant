@@ -6,6 +6,7 @@ import { Button } from "../button";
 import { Controls } from "../controls";
 import { CssPanel } from "../css-panel";
 import { Dashboard } from "../dashboard";
+import { EncounterModal } from "../encounter-modal";
 import { EndGameNotice, EventPhase } from "../event-phase";
 import { MainLayout } from "../main-layout";
 import { Nest } from "../nest";
@@ -68,6 +69,7 @@ export const PlayersStage = () => {
         <div className={cls.controls}>
           <Controls>
             <Button type="button" disabled={!hasHistory} onClick={undo}>{t("undo")}</Button>
+            {phase === "player-phase" && <EncounterModal />}
             {phase === "player-phase" && <CssPanel />}
             {phase === "player-phase" && <Button type="button" onClick={startEventPhase}>{t("finish_round")}</Button>}
           </Controls>
