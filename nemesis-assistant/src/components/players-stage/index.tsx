@@ -8,6 +8,7 @@ import { CssPanel } from "../css-panel";
 import { Dashboard } from "../dashboard";
 import { EncounterModal } from "../encounter-modal";
 import { EndGameNotice, EventPhase } from "../event-phase";
+import { LabPanel } from "../lab-panel";
 import { MainLayout } from "../main-layout";
 import { Nest } from "../nest";
 import { PowerPanel } from "../power-panel";
@@ -60,6 +61,10 @@ export const PlayersStage = () => {
               <section className={cls.tile}>
                 <h2>{t("rooms.nest.name")}</h2>
                 <Nest />
+              </section>
+              <section className={cls.tile}>
+                <h2>{t("rooms.laboratory.name")}</h2>
+                <LabPanel />
               </section>
             </Carousel>
           </div>

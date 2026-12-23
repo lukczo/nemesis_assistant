@@ -24,6 +24,15 @@ import {
 import type { CssPodId, CssState, CssToken } from "../engine/css";
 import { resolveEncounter } from "../engine/encounter";
 import type { EncounterOptions, EncounterResolution } from "../engine/encounter";
+import {
+  activateArchivesKnowledge,
+  adjustEggsInNest,
+  adjustPlayerKnowledge,
+  createInitialLabState,
+  researchObject,
+  resolveQueenNest,
+} from "../engine/lab";
+import type { LabState, QueenNestOutcome, ResearchObjectType } from "../engine/lab";
 import { removePlayer, upsertPlayer } from "../engine/players";
 import type { PlayerSetupData, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
@@ -49,7 +58,7 @@ type EventStepResult =
     returnedWithHeavyWounds: { playerId: number; podId: CssPodId }[];
   }
   | { step: "time-track"; events: TimeTrackEvent[]; isolationOpened: boolean }
-  | { step: "colony-development"; drawnToken: BagTokenKind | null };
+  | { step: "colony-development"; drawnToken: BagTokenKind | null; queenOutcome?: QueenNestOutcome };
 
 type GameRound = RoundState & { eventStepResult?: EventStepResult };
 
@@ -62,6 +71,7 @@ export type GlobalState = {
   power: PowerState;
   timers: TimersState;
   css: CssState;
+  lab: LabState;
   round: GameRound;
 };
 
@@ -71,6 +81,7 @@ const createInitialGameProgress = (playerCount: number) => ({
   power: createInitialPowerState(),
   timers: createInitialTimersState(),
   css: createInitialCssState(),
+  lab: createInitialLabState(),
   round: createInitialRoundState(),
 });
 
@@ -85,8 +96,8 @@ export type GameSnapshot = Omit<GlobalState, "language">;
 type PersistedGame = GlobalState & {
   history: GameSnapshot[];
 };
-type RoundFields = Pick<GameSnapshot, "power" | "timers" | "css" | "round">;
-type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<RoundFields> & {
+type ProgressFields = Pick<GameSnapshot, "power" | "timers" | "css" | "lab" | "round">;
+type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<ProgressFields> & {
   bag: (BagToken | BagTokenKind | null)[];
   unleashedStalkers: (NightStalker | null)[];
 };
@@ -97,6 +108,11 @@ type GameStore = PersistedGame & {
   updateGame: (changes: Partial<GameSnapshot>) => void;
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
+  adjustEggsInNest: (delta: number) => void;
+  setNestDiscovered: (discovered: boolean) => void;
+  researchObject: (playerId: number, objectType: ResearchObjectType) => ReturnType<typeof researchObject>;
+  adjustPlayerKnowledge: (playerId: number, delta: number) => void;
+  activateArchivesKnowledge: (playerId: number) => void;
   drawForEncounter: (rng?: () => number) => Omit<EncounterResult, "drawnToken"> & { drawnToken: BagTokenKind | undefined };
   triggerEncounter: (options: EncounterOptions, rng?: () => number) => EncounterResolution;
   replenishAfterLastBlank: () => boolean;
@@ -107,6 +123,7 @@ type GameStore = PersistedGame & {
   startEventPhase: () => void;
   nextEventStep: (rng?: () => number) => ColonyDevelopmentResult | undefined;
   resolveEventStep: (step: AutomatedEventStep, rng?: () => number) => void;
+  resolveQueenNest: (hasCharacters: boolean) => void;
   continueEventStep: (step: EventPhaseStep) => void;
   enterCssPod: (podId: CssPodId, playerId: number) => void;
   moveCssToken: (tokenId: string, delta: -1 | 1) => boolean;
@@ -137,6 +154,7 @@ function snapshot(state: GameSnapshot): GameSnapshot {
     power: state.power,
     timers: state.timers,
     css: state.css,
+    lab: state.lab,
     round: state.round,
   };
 }
@@ -149,6 +167,7 @@ function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState, initia
     power: state.power ?? initialPower,
     timers: state.timers ?? createInitialTimersState(),
     css: state.css ?? initialCss,
+    lab: state.lab ?? createInitialLabState(),
     round: state.round ?? createInitialRoundState(),
   });
 }
@@ -224,14 +243,23 @@ function applyEventStep(
   }
 
   const result = developColony(getColony(state), rng);
+  const queen = result.effect === "check-nest" ? resolveQueenNest(state.lab) : undefined;
+  const needsOccupancy = queen?.outcome === "check-occupancy";
   state.updateGame({
     round: {
-      ...nextRound,
+      ...(needsOccupancy ? state.round : nextRound),
       lastStepSummary: result.drawnToken ? [result.drawnToken, result.effect] : [],
-      ...(awaitsConfirmation && { eventStepResult: { step, drawnToken: result.drawnToken ?? null } }),
+      ...((awaitsConfirmation || needsOccupancy) && {
+        eventStepResult: {
+          step,
+          drawnToken: result.drawnToken ?? null,
+          ...(queen && { queenOutcome: queen.outcome }),
+        },
+      }),
     },
     bag: result.nextState.bag,
     unleashedStalkers: result.nextState.unleashed,
+    lab: queen?.nextLab ?? state.lab,
   });
   return result;
 }
@@ -255,6 +283,31 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   removePlayer: (slotIndex) => {
     const state = get();
     const players = removePlayer(state.players, slotIndex);
+    if (players !== state.players) state.updateGame({ players });
+  },
+  adjustEggsInNest: (delta) => {
+    const state = get();
+    const lab = adjustEggsInNest(state.lab, delta);
+    if (lab !== state.lab) state.updateGame({ lab });
+  },
+  setNestDiscovered: (nestDiscovered) => {
+    const state = get();
+    if (nestDiscovered !== state.lab.nestDiscovered) state.updateGame({ lab: { ...state.lab, nestDiscovered } });
+  },
+  researchObject: (playerId, objectType) => {
+    const state = get();
+    const result = researchObject(state.lab, state.players, playerId, objectType);
+    if (result.discardObject) state.updateGame({ lab: result.nextLab, players: result.nextPlayers });
+    return result;
+  },
+  adjustPlayerKnowledge: (playerId, delta) => {
+    const state = get();
+    const players = adjustPlayerKnowledge(state.players, playerId, delta);
+    if (players !== state.players) state.updateGame({ players });
+  },
+  activateArchivesKnowledge: (playerId) => {
+    const state = get();
+    const players = activateArchivesKnowledge(state.players, playerId);
     if (players !== state.players) state.updateGame({ players });
   },
   drawForEncounter: (rng) => {
@@ -303,6 +356,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   nextEventStep: (rng) => {
     const state = get();
     const { eventStepResult, ...round } = state.round;
+    if (eventStepResult?.step === "colony-development" && eventStepResult.queenOutcome === "check-occupancy") return;
     const nextRound = advanceEventStep(round);
     if (nextRound === round) return;
     if (!eventStepResult && requiresResolution(state, round.eventStep)) {
@@ -315,6 +369,19 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const { round } = state;
     if (round.phase !== "event-phase" || round.eventStep !== step || round.eventStepResult) return;
     applyEventStep(state, step, round, rng);
+  },
+  resolveQueenNest: (hasCharacters) => {
+    const state = get();
+    const { round } = state;
+    const result = round.eventStepResult;
+    if (round.phase !== "event-phase" || round.eventStep !== "colony-development" ||
+      result?.step !== "colony-development" || result.queenOutcome !== "check-occupancy") return;
+
+    const { outcome, nextLab } = resolveQueenNest(state.lab, hasCharacters);
+    state.updateGame({
+      lab: nextLab,
+      round: { ...round, eventStepResult: { ...result, queenOutcome: outcome } },
+    });
   },
   continueEventStep: (step) => {
     const state = get();
@@ -371,7 +438,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 6,
+  version: 7,
   migrate: (persisted) => {
     const state = persisted as LegacyGame;
     const initialPower = state.power ?? createInitialPowerState();

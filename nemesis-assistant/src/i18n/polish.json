@@ -56,6 +56,7 @@
     "main-gate": { "name": "Brama główna" },
     "isolation": { "name": "Izolatka" },
     "nest": { "name": "Gniazdo" },
+    "laboratory": { "name": "Laboratorium" },
     "css-control": { "name": "Centrum kontroli SWC" }
   },
   "css": {
@@ -183,6 +184,13 @@
       "reminder": "Wylosuj 1 żeton z worka i rozpatrz jego efekt.",
       "drawn": "Wylosowano: {{token}}",
       "blank": "Pusty żeton",
+      "queen": {
+        "egg-added": "Królowa złożyła jajo. Licznik jaj w Gnieździe zwiększono o 1.",
+        "check-occupancy": "Czy w Gnieździe znajduje się co najmniej jedna postać?",
+        "encounter": "Umieść figurkę Królowej w Gnieździe i rozegraj spotkanie na planszy.",
+        "empty": "Gniazdo bez postaci",
+        "occupied": "W Gnieździe są postacie"
+      },
       "effects": {
         "larva": "Usunięto żeton Larwy i dodano żeton Dorosłego osobnika do worka.",
         "creeper": "Usunięto żeton Pełzacza i dodano żeton Reproduktora do worka.",
@@ -202,6 +210,42 @@
         "base_destroyed": "Autodestrukcja zniszczyła bazę."
       }
     }
+  },
+  "lab": {
+    "eggsInNest": "Jaja w Gnieździe",
+    "removeEgg": "Usuń jedno jajo z Gniazda",
+    "addEgg": "Dodaj jedno jajo do Gniazda",
+    "nestDiscovered": "Gniazdo odkryte",
+    "weaknesses": "Słabości",
+    "weaknessLabels": {
+      "egg": "Badanie jaja",
+      "corpse": "Badanie zwłok",
+      "carcass": "Badanie truchła"
+    },
+    "revealed": "Odkryta",
+    "hidden": "Zakryta",
+    "requiredKnowledge": "Wymagana Wiedza {{level}}",
+    "eligiblePlayers": "Mogą korzystać · {{players}}",
+    "noEligiblePlayers": "Nikt jeszcze nie może korzystać",
+    "researchTitle": "Badanie obiektu",
+    "researcher": "Gracz",
+    "chooseResearcher": "Wybierz gracza",
+    "researchObject": "Obiekt badań",
+    "chooseObject": "Wybierz obiekt",
+    "objects": {
+      "egg": "Jajo",
+      "corpse": "Zwłoki",
+      "carcass": "Truchło"
+    },
+    "researchAction": "Przebadaj obiekt",
+    "eggPickupHint": "Zmniejsz licznik jaj w chwili pobrania jaja z Gniazda.",
+    "researched": "Gracz zyskał 3 Wiedzy.",
+    "researchedAndRevealed": "Gracz zyskał 3 Wiedzy i odkrył słabość.",
+    "discardObject": "Od razu odrzuć przebadany ciężki obiekt.",
+    "removeKnowledge": "Zmniejsz Wiedzę o 1",
+    "addKnowledge": "Zwiększ Wiedzę o 1",
+    "archivesAction": "Archiwum (+2)",
+    "knowledgeTokenActive": "Żeton Wiedzy aktywny"
   },
   "encounter": {
     "open": "Spotkanie!",

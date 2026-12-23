@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addSurpriseValues, getTokenKind } from "../../engine/bag";
 import { createInitialCssState } from "../../engine/css";
+import { createInitialLabState } from "../../engine/lab";
 import { createInitialPowerState } from "../../engine/power";
 import { createInitialRoundState } from "../../engine/round";
 import { createInitialTimersState } from "../../engine/timers";
@@ -30,7 +31,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(6);
+    expect(saved.version).toBe(7);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -175,6 +176,32 @@ describe("game store", () => {
     expect(useGameStore.getState().bag).toEqual(history[0].bag);
   });
 
+  it("initializes the lab in version 6 saves and every Undo snapshot", async () => {
+    const { gameStage, unleashedStalkers, power, timers, css, round } = useGameStore.getState();
+    const player = { id: 2, name: "Ada", character: "rabbit", knowledge: 5, knowledgeTokenActive: true };
+    const snapshot = {
+      gameStage, unleashedStalkers, power, timers, css, round,
+      players: [null, null, player, null, null],
+      bag: ["blank", { kind: "adult", surpriseLight: 3, surpriseDark: 5 }],
+    };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 6,
+      state: {
+        ...snapshot,
+        language: "english",
+        history: [{ ...snapshot, players: [null, null, { ...player, knowledge: 3 }, null, null] }],
+      },
+    }));
+
+    await useGameStore.persist.rehydrate();
+
+    expect(useGameStore.getState()).toMatchObject({ lab: createInitialLabState(), bag: snapshot.bag });
+    expect(useGameStore.getState().players[2]).toEqual(player);
+    useGameStore.getState().undo();
+    expect(useGameStore.getState().lab).toEqual(createInitialLabState());
+    expect(useGameStore.getState().players[2]?.knowledge).toBe(3);
+  });
+
   it("initializes the game for the occupied slots and undoes the setup transition", () => {
     const { upsertPlayer, updateGame, undo } = useGameStore.getState();
     const setupBag = useGameStore.getState().bag;
@@ -185,12 +212,14 @@ describe("game store", () => {
     const setupRound = { ...createInitialRoundState(), roundNumber: 3 };
     const setupPower = { ...createInitialPowerState(() => 0.99), backupPowerActive: true };
     const setupCss = { ...createInitialCssState(() => 0.99), tokens: [] };
-    updateGame({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss });
+    const setupLab = { ...createInitialLabState(), eggsInNest: 2, nestDiscovered: true };
+    updateGame({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss, lab: setupLab });
 
     updateGame({ gameStage: "players-stage" });
 
     expect(useGameStore.getState().gameStage).toBe("players-stage");
     expect(useGameStore.getState().bag).toHaveLength(12);
+    expect(useGameStore.getState().lab).toEqual(createInitialLabState());
     expect(useGameStore.getState().bag.map(getTokenKind).filter((token) => token === "adult")).toHaveLength(5);
     expect(useGameStore.getState().power.backupPowerActive).toBe(false);
     expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
@@ -199,7 +228,7 @@ describe("game store", () => {
     undo();
     expect(useGameStore.getState().gameStage).toBe("add-players");
     expect(useGameStore.getState().bag).toEqual(setupBag);
-    expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss });
+    expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss, lab: setupLab });
   });
 
   it("undoes CSS control and boarding, and skips rejected CSS actions in undo history", () => {
@@ -543,6 +572,94 @@ describe("game store", () => {
     expect(useGameStore.getState().players[0]?.knowledge).toBe(0);
   });
 
+  it("persists research and undoes Knowledge and a revealed weakness together", async () => {
+    const { upsertPlayer, researchObject, undo } = useGameStore.getState();
+    upsertPlayer(0, { name: "Ada", character: "rabbit" });
+    const { history } = useGameStore.getState();
+
+    expect(researchObject(0, "corpse").newlyDiscoveredWeakness).toBe(true);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().history).toHaveLength(history.length + 1);
+    expect(useGameStore.getState().lab.weaknesses[1].discovered).toBe(true);
+    expect(useGameStore.getState().players[0]?.knowledge).toBe(6);
+    undo();
+    expect(useGameStore.getState().lab.weaknesses[1].discovered).toBe(false);
+    expect(useGameStore.getState().players[0]?.knowledge).toBe(3);
+  });
+
+  it("tracks manual lab and Knowledge edits and skips no-op actions in Undo", () => {
+    const {
+      upsertPlayer, adjustEggsInNest, setNestDiscovered,
+      activateArchivesKnowledge, adjustPlayerKnowledge, undo,
+    } = useGameStore.getState();
+    upsertPlayer(0, { name: "Ada", character: "hacker" });
+    adjustEggsInNest(-5);
+    setNestDiscovered(true);
+    adjustPlayerKnowledge(0, 1);
+    activateArchivesKnowledge(0);
+    const { history } = useGameStore.getState();
+
+    adjustEggsInNest(-1);
+    setNestDiscovered(true);
+    activateArchivesKnowledge(0);
+    expect(useGameStore.getState().history).toBe(history);
+    expect(useGameStore.getState().lab).toMatchObject({ eggsInNest: 0, nestDiscovered: true });
+    expect(useGameStore.getState().players[0]).toMatchObject({ knowledge: 3, knowledgeTokenActive: true });
+
+    undo();
+    expect(useGameStore.getState().players[0]).toMatchObject({ knowledge: 1, knowledgeTokenActive: false });
+    undo();
+    expect(useGameStore.getState().players[0]?.knowledge).toBe(0);
+    undo();
+    expect(useGameStore.getState().lab.nestDiscovered).toBe(false);
+    undo();
+    expect(useGameStore.getState().lab.eggsInNest).toBe(5);
+  });
+
+  it("adds a Queen egg to a hidden Nest once and undoes it with the event draw", () => {
+    const { updateGame, resolveEventStep, undo } = useGameStore.getState();
+    const round = { ...createInitialRoundState(), phase: "event-phase", eventStep: "colony-development" } as const;
+    updateGame({ round, bag: addSurpriseValues(["queen"]) });
+    const { lab, history } = useGameStore.getState();
+
+    resolveEventStep("colony-development", () => 0);
+    resolveEventStep("colony-development", () => 0);
+    expect(useGameStore.getState().lab.eggsInNest).toBe(6);
+    expect(useGameStore.getState().round.eventStepResult).toMatchObject({ drawnToken: "queen", queenOutcome: "egg-added" });
+    expect(useGameStore.getState().history).toHaveLength(history.length + 1);
+    undo();
+    expect(useGameStore.getState().round).toEqual(round);
+    expect(useGameStore.getState().lab).toEqual(lab);
+  });
+
+  it.each([
+    { hasCharacters: false, outcome: "egg-added", eggs: 6 },
+    { hasCharacters: true, outcome: "encounter", eggs: 5 },
+  ])("resolves the Queen in a discovered Nest with hasCharacters=$hasCharacters", ({ hasCharacters, outcome, eggs }) => {
+    const { updateGame, resolveEventStep, resolveQueenNest, continueEventStep, undo } = useGameStore.getState();
+    const lab = { ...createInitialLabState(), nestDiscovered: true };
+    updateGame({
+      round: { ...createInitialRoundState(), phase: "event-phase", eventStep: "colony-development" },
+      lab,
+      bag: addSurpriseValues(["queen"]),
+    });
+
+    resolveEventStep("colony-development", () => 0);
+    continueEventStep("colony-development");
+    const { history, round } = useGameStore.getState();
+    expect(round.eventStepResult).toMatchObject({ drawnToken: "queen", queenOutcome: "check-occupancy" });
+    expect(useGameStore.getState().lab).toBe(lab);
+
+    resolveQueenNest(hasCharacters);
+    resolveQueenNest(hasCharacters);
+    expect(useGameStore.getState().lab.eggsInNest).toBe(eggs);
+    expect(useGameStore.getState().round.eventStepResult).toMatchObject({ queenOutcome: outcome });
+    expect(useGameStore.getState().history).toHaveLength(history.length + 1);
+    undo();
+    expect(useGameStore.getState().lab.eggsInNest).toBe(5);
+    expect(useGameStore.getState().round).toEqual(round);
+  });
+
   it("undoes game changes without undoing language", () => {
     useGameStore.getState().updateGame({ gameStage: "setup01" });
     useGameStore.getState().setLanguage("english");
@@ -565,10 +682,12 @@ describe("game store", () => {
   it("resets the game and history while preserving the language", () => {
     useGameStore.getState().setLanguage("english");
     useGameStore.getState().updateGame({ gameStage: "players-stage", bag: [] });
+    useGameStore.getState().adjustEggsInNest(-2);
     useGameStore.getState().resetGame();
     const state = useGameStore.getState();
     expect(state.gameStage).toBe("start");
     expect(state.bag).toHaveLength(10);
+    expect(state.lab).toEqual(createInitialLabState());
     expect(state.players.every((player) => player === undefined)).toBe(true);
     expect(state.history).toEqual([]);
     expect(state.language).toBe("english");

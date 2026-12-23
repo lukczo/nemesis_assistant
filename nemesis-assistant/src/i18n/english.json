@@ -55,6 +55,7 @@
     "main-gate": { "name": "Main Gate" },
     "isolation": { "name": "Isolation Room" },
     "nest": { "name": "Nest" },
+    "laboratory": { "name": "Laboratory" },
     "css-control": { "name": "CSS Control" }
   },
   "css": {
@@ -182,6 +183,13 @@
       "reminder": "Draw 1 token from the bag and resolve its effect.",
       "drawn": "Drawn: {{token}}",
       "blank": "Blank token",
+      "queen": {
+        "egg-added": "The Queen laid an egg. The Nest egg count increased by 1.",
+        "check-occupancy": "Are any characters in the Nest?",
+        "encounter": "Place the Queen miniature in the Nest and resolve the Encounter on the board.",
+        "empty": "No characters in the Nest",
+        "occupied": "Characters in the Nest"
+      },
       "effects": {
         "larva": "The Larva token was removed and an Adult Stalker token was added to the bag.",
         "creeper": "The Creeper token was removed and a Breeder token was added to the bag.",
@@ -201,6 +209,42 @@
         "base_destroyed": "Self-destruct destroyed the facility."
       }
     }
+  },
+  "lab": {
+    "eggsInNest": "Eggs in the Nest",
+    "removeEgg": "Remove one egg from the Nest",
+    "addEgg": "Add one egg to the Nest",
+    "nestDiscovered": "Nest discovered",
+    "weaknesses": "Weaknesses",
+    "weaknessLabels": {
+      "egg": "Egg research",
+      "corpse": "Corpse research",
+      "carcass": "Carcass research"
+    },
+    "revealed": "Revealed",
+    "hidden": "Hidden",
+    "requiredKnowledge": "Required Knowledge {{level}}",
+    "eligiblePlayers": "Available to {{players}}",
+    "noEligiblePlayers": "No players can use this weakness yet",
+    "researchTitle": "Research",
+    "researcher": "Player",
+    "chooseResearcher": "Select a player",
+    "researchObject": "Research object",
+    "chooseObject": "Select an object",
+    "objects": {
+      "egg": "Egg",
+      "corpse": "Corpse",
+      "carcass": "Carcass"
+    },
+    "researchAction": "Research Object",
+    "eggPickupHint": "Decrease the egg count when you pick up an egg from the Nest.",
+    "researched": "The player gained 3 Knowledge.",
+    "researchedAndRevealed": "The player gained 3 Knowledge and revealed a weakness.",
+    "discardObject": "Discard the researched Heavy Object immediately.",
+    "removeKnowledge": "Decrease Knowledge by 1",
+    "addKnowledge": "Increase Knowledge by 1",
+    "archivesAction": "Archives (+2)",
+    "knowledgeTokenActive": "Knowledge token active"
   },
   "encounter": {
     "open": "Encounter!",

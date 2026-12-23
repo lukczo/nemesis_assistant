@@ -16,6 +16,7 @@ export const EventPhase = () => {
   const pendingCss = useGameStore((state) => Boolean(getPendingCssToken(state.css, state.timers.timeSpace)));
   const players = useGameStore((state) => state.players);
   const resolveEventStep = useGameStore((state) => state.resolveEventStep);
+  const resolveQueenNest = useGameStore((state) => state.resolveQueenNest);
   const continueEventStep = useGameStore((state) => state.continueEventStep);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -120,7 +121,9 @@ export const EventPhase = () => {
                   <p>{t("eventPhase.colony.drawn", {
                     token: t(colonyResult.drawnToken === "blank" ? "eventPhase.colony.blank" : `stalkers.${colonyResult.drawnToken}`),
                   })}</p>
-                  <p>{t(`eventPhase.colony.effects.${colonyResult.drawnToken}`)}</p>
+                  <p>{t(colonyResult.queenOutcome
+                    ? `eventPhase.colony.queen.${colonyResult.queenOutcome}`
+                    : `eventPhase.colony.effects.${colonyResult.drawnToken}`)}</p>
                 </>
               ) : <p>{t("colony.empty_bag")}</p>}
             </div>
@@ -133,6 +136,11 @@ export const EventPhase = () => {
             <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.moveTime")}</Button>
           ) : step === "colony-development" && !colonyResult ? (
             <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.colony.draw")}</Button>
+          ) : colonyResult?.queenOutcome === "check-occupancy" ? (
+            <>
+              <Button type="button" onClick={() => resolveQueenNest(false)}>{t("eventPhase.colony.queen.empty")}</Button>
+              <Button type="button" onClick={() => resolveQueenNest(true)}>{t("eventPhase.colony.queen.occupied")}</Button>
+            </>
           ) : (
             <Button type="button" onClick={() => continueEventStep(step)}>
               {step === "colony-development"

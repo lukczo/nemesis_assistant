@@ -13,7 +13,8 @@
 }
 
 .summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   text-align: start;
   gap: 0.75rem;
@@ -58,4 +59,57 @@
 .info p {
   font-size: var(--font-size-s);
   line-height: 1.25;
+}
+
+.knowledge {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #536775;
+  font-size: 1rem;
+}
+
+.counter,
+.archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.counter output {
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter strong,
+.archive [role="status"] {
+  color: var(--warning-yellow);
+  font-weight: 700;
+}
+
+.archive [role="status"]:empty {
+  display: none;
+}
+
+.knowledge button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.35rem;
+  background: #223644;
+  color: #edf4ff;
+  font: inherit;
+}
+
+.knowledge button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.knowledge button:focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
 }
