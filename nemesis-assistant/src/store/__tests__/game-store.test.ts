@@ -1,4 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createInitialPowerState } from "../../engine/power";
+import { createInitialRoundState } from "../../engine/round";
+import { createInitialTimersState } from "../../engine/timers";
 
 const data = new Map<string, string>();
 let useGameStore: typeof import("../game-store").useGameStore;
@@ -25,7 +28,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(3);
+    expect(saved.version).toBe(4);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -98,21 +101,164 @@ describe("game store", () => {
     expect(useGameStore.getState().language).toBe("english");
   });
 
-  it("initializes the bag for the occupied slots when starting play and undoes the setup transition", () => {
+  it("adds the initial round, time track and one power assignment to version 3 saves and their history", async () => {
+    const snapshot = {
+      gameStage: "players-stage",
+      players: [null, null, null, null, null],
+      bag: ["queen", "blank"],
+      unleashedStalkers: ["adult"],
+    };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 3,
+      state: { ...snapshot, language: "english", history: [{ ...snapshot, bag: ["blank"] }] },
+    }));
+
+    await useGameStore.persist.rehydrate();
+
+    const { power, bag, timers, round, undo } = useGameStore.getState();
+    expect(bag).toEqual(["queen", "blank"]);
+    expect(timers).toEqual(createInitialTimersState());
+    expect(round).toEqual(createInitialRoundState());
+    expect(Object.values(power.zones).filter((token) => token.isActive)).toHaveLength(2);
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ power, timers, round, bag: ["blank"] });
+  });
+
+  it("initializes the game for the occupied slots and undoes the setup transition", () => {
     const { upsertPlayer, updateGame, undo } = useGameStore.getState();
     const setupBag = useGameStore.getState().bag;
     updateGame({ gameStage: "add-players" });
     upsertPlayer(1, { name: "Ada", character: "hacker" });
     upsertPlayer(4, { name: "Ola", character: "cleaner" });
+    const setupTimers = { ...createInitialTimersState(), timeSpace: 13 };
+    const setupRound = { ...createInitialRoundState(), roundNumber: 3 };
+    const setupPower = { ...createInitialPowerState(() => 0.99), backupPowerActive: true };
+    updateGame({ power: setupPower, timers: setupTimers, round: setupRound });
 
     updateGame({ gameStage: "players-stage" });
 
     expect(useGameStore.getState().gameStage).toBe("players-stage");
     expect(useGameStore.getState().bag).toHaveLength(12);
     expect(useGameStore.getState().bag.filter((token) => token === "adult")).toHaveLength(5);
+    expect(useGameStore.getState().power.backupPowerActive).toBe(false);
+    expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
+    expect(useGameStore.getState().round).toEqual(createInitialRoundState());
     undo();
     expect(useGameStore.getState().gameStage).toBe("add-players");
     expect(useGameStore.getState().bag).toEqual(setupBag);
+    expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound });
+  });
+
+  it("runs the event phase and records colony development with the round transition", () => {
+    const { updateGame, startEventPhase, nextEventStep, undo } = useGameStore.getState();
+    updateGame({ bag: ["larva", "queen"] });
+
+    startEventPhase();
+    const steps = ["css-launch", "time-track", "alien-attacks", "fire-damage", "event-card", "colony-development"];
+    for (const step of steps.slice(0, -1)) {
+      expect(useGameStore.getState().round).toMatchObject({ phase: "event-phase", eventStep: step });
+      nextEventStep();
+    }
+    const beforeDevelopment = useGameStore.getState();
+    expect(beforeDevelopment.round.eventStep).toBe("colony-development");
+    expect(beforeDevelopment.timers.timeSpace).toBe(14);
+    expect(beforeDevelopment.bag).toEqual(["larva", "queen"]);
+
+    expect(nextEventStep(() => 0)?.drawnToken).toBe("larva");
+    expect(useGameStore.getState().round).toMatchObject({ roundNumber: 2, phase: "player-phase", eventStep: null });
+    expect(useGameStore.getState().bag).toEqual(["queen", "adult"]);
+    expect(useGameStore.getState().history).toHaveLength(beforeDevelopment.history.length + 1);
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ round: beforeDevelopment.round, bag: beforeDevelopment.bag });
+  });
+
+  it("persists the time advance and power drop together and undoes both in one step after rehydration", async () => {
+    const { updateGame, startEventPhase, nextEventStep, undo } = useGameStore.getState();
+    const power = createInitialPowerState(() => 0.99);
+    updateGame({ power });
+    startEventPhase();
+    nextEventStep();
+    const beforeAdvance = useGameStore.getState();
+    expect(beforeAdvance.round.eventStep).toBe("time-track");
+
+    nextEventStep();
+    expect(useGameStore.getState().timers.timeSpace).toBe(14);
+    expect(useGameStore.getState().power.zones["S-02"]).toEqual({ id: 2, isActive: false });
+    expect(useGameStore.getState().round).toMatchObject({ eventStep: "alien-attacks", lastStepSummary: ["power_drop"] });
+    expect(useGameStore.getState().history).toHaveLength(beforeAdvance.history.length + 1);
+
+    const saved = data.get("nemesis-lockdown-assistant:v1") ?? "";
+    useGameStore.getState().resetGame();
+    data.set("nemesis-lockdown-assistant:v1", saved);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().timers.timeSpace).toBe(14);
+    expect(useGameStore.getState().power.zones["S-02"].isActive).toBe(false);
+
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ power, timers: beforeAdvance.timers, round: beforeAdvance.round });
+  });
+
+  it("ends the game immediately when the time token leaves the alarm space", () => {
+    const { updateGame, startEventPhase, nextEventStep, undo } = useGameStore.getState();
+    const timers = { ...createInitialTimersState(), timeSpace: 7, alarmProcedureSpace: 7, isolationOpen: true };
+    updateGame({ timers });
+    startEventPhase();
+    nextEventStep();
+
+    nextEventStep();
+    const { history, round, timers: endedTimers } = useGameStore.getState();
+    expect(endedTimers.timeSpace).toBe(6);
+    expect(round).toMatchObject({ phase: "endgame", eventStep: null, endGameReason: "alarm_procedure" });
+    nextEventStep();
+    startEventPhase();
+    expect(useGameStore.getState().history).toBe(history);
+
+    undo();
+    expect(useGameStore.getState().timers).toEqual(timers);
+    expect(useGameStore.getState().round).toMatchObject({ phase: "event-phase", eventStep: "time-track" });
+  });
+
+  it("undoes zone power and backup power changes independently", () => {
+    const { updateGame, toggleZonePower, restoreBackupPower, undo } = useGameStore.getState();
+    const initialPower = createInitialPowerState(() => 0.99);
+    updateGame({ power: initialPower });
+
+    toggleZonePower("S-01");
+    const toggledPower = useGameStore.getState().power;
+    expect(toggledPower.zones["S-01"].isActive).toBe(false);
+    restoreBackupPower({ "S-01": 4, "S-02": 2, "S-03": 1, elevator: 3 });
+    expect(useGameStore.getState().power).toMatchObject({
+      backupPowerActive: true,
+      zones: { "S-03": { id: 1, isActive: true } },
+    });
+
+    undo();
+    expect(useGameStore.getState().power).toEqual(toggledPower);
+    undo();
+    expect(useGameStore.getState().power).toEqual(initialPower);
+  });
+
+  it("undoes self-destruct, alarm and main gate actions independently", () => {
+    const { startSelfDestruct, abortSelfDestruct, activateAlarmProcedure, openMainGate, undo } =
+      useGameStore.getState();
+    startSelfDestruct();
+    expect(useGameStore.getState().timers.selfDestruct).toEqual({ status: "yellow", space: 12 });
+    abortSelfDestruct();
+    expect(useGameStore.getState().timers.selfDestruct.status).toBe("inactive");
+    activateAlarmProcedure();
+    expect(useGameStore.getState().timers).toMatchObject({ alarmProcedureSpace: 7, isolationOpen: true });
+    openMainGate();
+    expect(useGameStore.getState().timers.mainGateOpen).toBe(true);
+    expect(useGameStore.getState().history).toHaveLength(4);
+
+    undo();
+    expect(useGameStore.getState().timers).toMatchObject({ mainGateOpen: false, alarmProcedureSpace: 7 });
+    undo();
+    expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
+    undo();
+    expect(useGameStore.getState().timers.selfDestruct).toEqual({ status: "yellow", space: 12 });
+    undo();
+    expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
   });
 
   it("records each colony change in Undo and restores both token pools", () => {

@@ -13,6 +13,19 @@ import {
 import type { BagToken, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
 import { removePlayer, upsertPlayer } from "../engine/players";
 import type { PlayerSetupData, PlayersSelection } from "../engine/players";
+import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
+import type { PowerState, PowerZoneId } from "../engine/power";
+import { advanceEventStep, createInitialRoundState, startEventPhase, triggerEndGame } from "../engine/round";
+import type { RoundState } from "../engine/round";
+import {
+  abortSelfDestruct,
+  activateAlarmProcedure,
+  advanceTimeTrack,
+  createInitialTimersState,
+  openMainGate,
+  startSelfDestruct,
+} from "../engine/timers";
+import type { TimersState } from "../engine/timers";
 
 export type GlobalState = {
   language: "polish" | "english";
@@ -20,21 +33,32 @@ export type GlobalState = {
   players: PlayersSelection;
   bag: BagToken[];
   unleashedStalkers: NightStalker[];
+  power: PowerState;
+  timers: TimersState;
+  round: RoundState;
 };
+
+const createInitialGameProgress = (playerCount: number) => ({
+  bag: createInitialBag(playerCount),
+  unleashedStalkers: [],
+  power: createInitialPowerState(),
+  timers: createInitialTimersState(),
+  round: createInitialRoundState(),
+});
 
 const initialState = (): GlobalState => ({
   language: "polish",
   gameStage: "start",
   players: [undefined, undefined, undefined, undefined, undefined],
-  bag: createInitialBag(0),
-  unleashedStalkers: [],
+  ...createInitialGameProgress(0),
 });
 
 export type GameSnapshot = Omit<GlobalState, "language">;
 type PersistedGame = GlobalState & {
   history: GameSnapshot[];
 };
-type LegacySnapshot = Omit<GameSnapshot, "bag" | "unleashedStalkers"> & {
+type RoundFields = Pick<GameSnapshot, "power" | "timers" | "round">;
+type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<RoundFields> & {
   bag: (BagToken | null)[];
   unleashedStalkers: (NightStalker | null)[];
 };
@@ -51,6 +75,14 @@ type GameStore = PersistedGame & {
   addTokenToBag: (token: BagToken) => void;
   returnUnleashedToBag: (stalker: NightStalker) => void;
   removeUnleashed: (stalker: NightStalker) => void;
+  startEventPhase: () => void;
+  nextEventStep: (rng?: () => number) => ColonyDevelopmentResult | undefined;
+  toggleZonePower: (zoneId: PowerZoneId) => void;
+  restoreBackupPower: (assignment: Parameters<typeof restoreBackupPower>[1]) => void;
+  startSelfDestruct: () => void;
+  abortSelfDestruct: () => void;
+  activateAlarmProcedure: () => void;
+  openMainGate: () => void;
   setLanguage: (language: GlobalState["language"]) => void;
   undo: () => void;
   canUndo: () => boolean;
@@ -69,14 +101,20 @@ function snapshot(state: GameSnapshot): GameSnapshot {
     players,
     bag: [...state.bag],
     unleashedStalkers: [...state.unleashedStalkers],
+    power: state.power,
+    timers: state.timers,
+    round: state.round,
   };
 }
 
-function migrateSnapshot(state: LegacySnapshot): GameSnapshot {
+function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState): GameSnapshot {
   return snapshot({
     ...state,
     bag: state.bag.map((token) => token ?? "blank"),
     unleashedStalkers: state.unleashedStalkers.filter((token): token is NightStalker => token !== null),
+    power: state.power ?? initialPower,
+    timers: state.timers ?? createInitialTimersState(),
+    round: state.round ?? createInitialRoundState(),
   });
 }
 
@@ -90,6 +128,10 @@ function updateColony(state: GameStore, { bag, unleashed }: ColonyState): void {
   }
 }
 
+function updateTimers(state: GameStore, timers: TimersState): void {
+  if (timers !== state.timers) state.updateGame({ timers });
+}
+
 export const useGameStore = create<GameStore>()(persist((set, get) => ({
   ...initialState(),
   history: [],
@@ -97,7 +139,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const next = { ...changes, history: [...state.history, snapshot(state)].slice(-30) };
     if (state.gameStage === "add-players" && next.gameStage === "players-stage") {
       const activePlayersCount = (next.players ?? state.players).filter(Boolean).length;
-      next.bag = createInitialBag(activePlayersCount);
+      return { ...next, ...createInitialGameProgress(activePlayersCount) };
     }
     return next;
   }),
@@ -143,6 +185,65 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     updateColony(state, removeUnleashed(getColony(state), stalker));
   },
+  startEventPhase: () => {
+    const state = get();
+    const round = startEventPhase(state.round);
+    if (round !== state.round) state.updateGame({ round });
+  },
+  nextEventStep: (rng) => {
+    const state = get();
+    const nextRound = advanceEventStep(state.round);
+    if (nextRound === state.round) return;
+
+    if (state.round.eventStep === "time-track") {
+      const { nextTimers, nextPower, events } = advanceTimeTrack(state.timers, state.power);
+      const endGame = events.find((event) => event.type === "end_game");
+      const round = endGame?.type === "end_game" ? triggerEndGame(state.round, endGame.endGameReason) : nextRound;
+      state.updateGame({
+        round: { ...round, lastStepSummary: events.map(({ type }) => type) },
+        timers: nextTimers,
+        power: nextPower,
+      });
+      return;
+    }
+
+    if (state.round.eventStep === "colony-development") {
+      const result = developColony(getColony(state), rng);
+      const lastStepSummary = result.drawnToken ? [result.drawnToken, result.effect] : [];
+      state.updateGame({
+        round: { ...nextRound, lastStepSummary },
+        bag: result.nextState.bag,
+        unleashedStalkers: result.nextState.unleashed,
+      });
+      return result;
+    }
+
+    state.updateGame({ round: { ...nextRound, lastStepSummary: [] } });
+  },
+  toggleZonePower: (zoneId) => {
+    const state = get();
+    state.updateGame({ power: toggleZonePower(state.power, zoneId) });
+  },
+  restoreBackupPower: (assignment) => {
+    const state = get();
+    state.updateGame({ power: restoreBackupPower(state.power, assignment) });
+  },
+  startSelfDestruct: () => {
+    const state = get();
+    updateTimers(state, startSelfDestruct(state.timers));
+  },
+  abortSelfDestruct: () => {
+    const state = get();
+    updateTimers(state, abortSelfDestruct(state.timers));
+  },
+  activateAlarmProcedure: () => {
+    const state = get();
+    updateTimers(state, activateAlarmProcedure(state.timers));
+  },
+  openMainGate: () => {
+    const state = get();
+    updateTimers(state, openMainGate(state.timers));
+  },
   setLanguage: (language) => set({ language }),
   undo: () => set((state) => {
     const previous = state.history[state.history.length - 1];
@@ -152,13 +253,14 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 3,
+  version: 4,
   migrate: (persisted) => {
     const state = persisted as LegacyGame;
+    const initialPower = state.power ?? createInitialPowerState();
     return {
-      ...migrateSnapshot(state),
+      ...migrateSnapshot(state, initialPower),
       language: state.language,
-      history: state.history.map(migrateSnapshot),
+      history: state.history.map((previous) => migrateSnapshot(previous, initialPower)),
     };
   },
 }));
