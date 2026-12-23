@@ -132,7 +132,6 @@ const AddPlayers = () => {
 };
 
 const PlayersStagePage = () => {
-  const [, setGameStage] = useGlobalState("gameStage");
   const { t } = useTranslation();
 
   return (

@@ -22,13 +22,14 @@ type ListProps = {
 };
 
 export const List = (p: ListProps) => {
+  const { items, onAllChecked } = p;
   const [checkedIds, setCheckedIds] = useState<number[]>([]);
 
   const isChecked = (id: number) => checkedIds.includes(id);
 
   useEffect(() => {
-    p.onAllChecked(checkedIds.length === p.items.length);
-  }, [p.items, checkedIds]);
+    onAllChecked(checkedIds.length === items.length);
+  }, [items, onAllChecked, checkedIds]);
 
   const onCheckHandler = (id: number) => {
     if (isChecked(id)) {

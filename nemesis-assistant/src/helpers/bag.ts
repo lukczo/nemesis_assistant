@@ -38,7 +38,7 @@ export const useDrawFromBag = (substractFromPool: boolean) => {
     setDrawnStalker(randomNightStalker);
 
     return drawnStalker;
-  }, [bag, drawnStalker]);
+  }, [bag, drawnStalker, setBag, setUnleashedStalkers, substractFromPool, unleashedStalkers]);
 };
 
 export const useAddToBag = () => {
@@ -48,7 +48,7 @@ export const useAddToBag = () => {
     (stalker: NightStalker) => {
       setBag([...bag, stalker]);
     },
-    [bag]
+    [bag, setBag]
   );
 };
 
@@ -71,6 +71,6 @@ export const useKillStalker = () => {
 
       setUnleashedStalkers(stalkersUpdated);
     },
-    [unleashedStalkers]
+    [unleashedStalkers, setUnleashedStalkers]
   );
 };
