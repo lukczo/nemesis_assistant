@@ -16,5 +16,3 @@ export const nightStalkersTypes = [
 ] as const;
 
 export type NightStalker = (typeof nightStalkersTypes)[number];
-
-export type NightStalkerPool = (NightStalker | null)[];

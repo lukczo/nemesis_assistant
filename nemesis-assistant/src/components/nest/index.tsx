@@ -1,25 +1,25 @@
 import { useTranslation } from "react-i18next";
-import { useDrawFromBag } from "../../helpers/bag";
-import { NightStalker } from "../../shared-types";
+import { getBagSummary } from "../../engine/bag";
+import type { BagToken } from "../../engine/bag";
 import { Button } from "../button";
 import { useState } from "react";
 import Spinner from "../spinner";
 import cls from "./index.module.css";
-import { useGlobalState } from "../../store/game-store";
+import { useGameStore } from "../../store/game-store";
 import { Displayer } from "../displayer";
 import Popup from "reactjs-popup";
 
 export const Nest = () => {
-  const [bag] = useGlobalState("bag");
-  const [drawnStalker, setDrawnStalker] = useState<NightStalker | null>();
+  const nonBlankCount = useGameStore((state) => getBagSummary(state.bag).nonBlankCount);
+  const [drawnStalker, setDrawnStalker] = useState<BagToken>();
   const [isLoading, setIsLoading] = useState(false);
-  const drawFromBag = useDrawFromBag(true);
+  const drawForEncounter = useGameStore((state) => state.drawForEncounter);
   const { t } = useTranslation();
   const [showAddStalker, setShowAddStalker] = useState(false)
 
-  const handleDrawStalker = (stalker: NightStalker | null) => {
+  const handleDrawStalker = () => {
     setIsLoading(true);
-    setDrawnStalker(stalker);
+    setDrawnStalker(drawForEncounter().drawnToken);
     setTimeout(() => {
       setIsLoading(false);
     }, 600);
@@ -32,11 +32,11 @@ export const Nest = () => {
       <div className={cls["stalker-holder"]}>
         <Displayer>
           <p>
-            {t("stalkers.stalkers_in_nest")}: {!isLoading && bag.length - 1}{" "}
+            {t("stalkers.stalkers_in_nest")}: {!isLoading && nonBlankCount}{" "}
           </p>
           {isLoading
             ? null
-            : drawnStalker
+            : drawnStalker && drawnStalker !== "blank"
               ? t("stalkers." + drawnStalker)
               : t("stalkers.no_stalker")}
           <div className={cls['button-container']}>
@@ -45,7 +45,7 @@ export const Nest = () => {
             </Button>
             <Button
               disabled={isLoading}
-              onClick={() => handleDrawStalker(drawFromBag())}
+              onClick={handleDrawStalker}
             >
               {t("players_stage.draw_stalker")}
             </Button>
