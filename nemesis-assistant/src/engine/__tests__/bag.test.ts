@@ -6,6 +6,7 @@ import {
   drawForEncounter,
   getBagSummary,
   removeUnleashed,
+  replenishAfterLastBlank,
   returnUnleashedToBag,
 } from "../bag";
 import type { BagToken, ColonyState } from "../bag";
@@ -36,7 +37,7 @@ describe("drawForEncounter", () => {
     expect(drawForEncounter(state, rng)).toEqual({
       nextState: { bag: ["adult", "blank"], unleashed: ["creeper", "adult"] },
       drawnToken: "adult",
-      addedAdultOnLastBlank: false,
+      isLastBlank: false,
     });
     expect(rng).toHaveBeenCalledTimes(1);
   });
@@ -47,17 +48,36 @@ describe("drawForEncounter", () => {
     const result = drawForEncounter(state, () => 0.5);
     expect(result.nextState).toBe(state);
     expect(result.drawnToken).toBe("blank");
-    expect(result.addedAdultOnLastBlank).toBe(false);
+    expect(result.isLastBlank).toBe(false);
   });
 
-  it("adds an adult when the blank was the only token", () => {
+  it("reports the last blank and leaves both pools alone until an adult is confirmed", () => {
     const state = frozenColony(["blank"], ["adult"]);
 
     expect(drawForEncounter(state, () => 0)).toEqual({
-      nextState: { bag: ["blank", "adult"], unleashed: ["adult"] },
+      nextState: state,
       drawnToken: "blank",
-      addedAdultOnLastBlank: true,
+      isLastBlank: true,
     });
+  });
+});
+
+describe("replenishAfterLastBlank", () => {
+  it("adds a confirmed adult exactly once while only the blank remains", () => {
+    const state = frozenColony(["blank"], ["adult"]);
+    const nextState = replenishAfterLastBlank(state);
+
+    expect(nextState).toEqual({ bag: ["blank", "adult"], unleashed: ["adult"] });
+    expect(replenishAfterLastBlank(nextState)).toBe(nextState);
+  });
+
+  const otherBags: { bag: BagToken[] }[] = [
+    { bag: [] }, { bag: ["adult"] }, { bag: ["blank", "queen"] },
+  ];
+
+  it.each(otherBags)("leaves any other bag unchanged ($bag)", ({ bag }) => {
+    const state = frozenColony(bag);
+    expect(replenishAfterLastBlank(state)).toBe(state);
   });
 });
 
@@ -91,7 +111,7 @@ it("returns no token or effect on an empty bag without calling the RNG", () => {
   const encounter = drawForEncounter(state, rng);
   expect(encounter.nextState).toBe(state);
   expect(encounter.drawnToken).toBeUndefined();
-  expect(encounter.addedAdultOnLastBlank).toBe(false);
+  expect(encounter.isLastBlank).toBe(false);
 
   const development = developColony(state, rng);
   expect(development.nextState).toBe(state);

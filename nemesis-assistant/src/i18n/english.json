@@ -40,13 +40,30 @@
   },
   "players_stage": {
     "title": "Players Stage",
-    "draw_stalker": "Draw Stalker",
-    "add_stalker": "Add stalker to bag"
+    "draw_stalker": "Draw Stalker"
+  },
+  "colony": {
+    "manage": "Manage colony",
+    "bag_count": "Tokens in the bag: {{count}} (blanks: {{blankCount}})",
+    "on_board": "On the board (Unleashed)",
+    "empty_board": "There are no Night Stalkers on the board.",
+    "empty_bag": "The bag is empty.",
+    "drawn": "Drawn:",
+    "blank": "You drew a blank token. No Night Stalker appears.",
+    "last_blank": "The blank token was the only token in the bag. No Night Stalker appears. An Adult Stalker token was added to the bag.",
+    "last_blank_only": "You drew a blank token. Only the blank token remains in the bag.",
+    "last_blank_title": "The last token in the bag is blank",
+    "adult_supply_question": "Is there a spare Adult Stalker token in the supply beside the board?",
+    "adult_available": "Yes, add it to the bag",
+    "adult_unavailable": "No token available",
+    "stalker_count": "{{stalker}} × {{count}}",
+    "add_to_bag": "Add to bag",
+    "return_to_bag": "Return to bag",
+    "killed": "Killed",
+    "close": "Close"
   },
   "stalkers": {
     "nest": "Nest",
-    "stalkers_in_nest": "Stalkers in nest",
-    "no_stalker": "No stalker",
     "larva": "Larva",
     "creeper": "Creeper",
     "adult": "Adult Stalker",

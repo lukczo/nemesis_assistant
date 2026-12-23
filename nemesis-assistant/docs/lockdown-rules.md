@@ -102,6 +102,8 @@ Po dobraniu 1 żetonu z woreczka:
 1. Odrzuć wszystkie znaczniki szmerów ze wszystkich korytarzy prowadzących do pomieszczenia (w tym z pola korytarzy technicznych, jeśli w pomieszczeniu jest wejście).
 2. Dobierz 1 żeton nocnego łowcy z kolonii (górna liczba = sektor z zasilaniem, dolna = ciemność).
 
+**Pusty żeton:** umieść znaczniki szmerów we wszystkich korytarzach prowadzących do pomieszczenia i włóż pusty żeton z powrotem do worka. Jeśli był to jedyny żeton w worku, dołóż z zapasu 1 żeton dorosłego osobnika, o ile jest dostępny. Rozstrzygnięcie kończy spotkanie.
+
 ### Kość walki (akcja strzału)
 
 | Wynik na kości          | Efekt                                                                                      |

@@ -10,7 +10,7 @@ export type ColonyState = {
 export type EncounterResult = {
   nextState: ColonyState;
   drawnToken: BagToken | undefined;
-  addedAdultOnLastBlank: boolean;
+  isLastBlank: boolean;
 };
 
 export type ColonyDevelopmentResult = {
@@ -35,15 +35,13 @@ function withoutTokenAt<T>(tokens: T[], index: number): T[] {
 
 export function drawForEncounter(state: ColonyState, rng = Math.random): EncounterResult {
   if (state.bag.length === 0) {
-    return { nextState: state, drawnToken: undefined, addedAdultOnLastBlank: false };
+    return { nextState: state, drawnToken: undefined, isLastBlank: false };
   }
 
   const index = Math.floor(rng() * state.bag.length);
   const drawnToken = state.bag[index];
   if (drawnToken === "blank") {
-    const addedAdultOnLastBlank = state.bag.length === 1;
-    const nextState = addedAdultOnLastBlank ? addTokenToBag(state, "adult") : state;
-    return { nextState, drawnToken, addedAdultOnLastBlank };
+    return { nextState: state, drawnToken, isLastBlank: state.bag.length === 1 };
   }
 
   return {
@@ -52,8 +50,14 @@ export function drawForEncounter(state: ColonyState, rng = Math.random): Encount
       unleashed: [...state.unleashed, drawnToken],
     },
     drawnToken,
-    addedAdultOnLastBlank: false,
+    isLastBlank: false,
   };
+}
+
+export function replenishAfterLastBlank(state: ColonyState): ColonyState {
+  return state.bag.length === 1 && state.bag[0] === "blank"
+    ? addTokenToBag(state, "adult")
+    : state;
 }
 
 export function developColony(state: ColonyState, rng = Math.random): ColonyDevelopmentResult {

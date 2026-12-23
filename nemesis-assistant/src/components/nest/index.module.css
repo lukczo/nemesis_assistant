@@ -1,28 +1,306 @@
 .container {
-  justify-content: space-around;
-  align-items: center;
-  background-image: url("../../assets/background/encounter.jpg");
-  background-size: cover;
-  background-position: center center;
-  background-color: rgba(0, 0, 0, 0.5);
-  border-radius: 25%;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  border: 2px dashed var(--warning-yellow);
+  display: grid;
+  flex: 1 0 auto;
+  place-items: center;
+  container-type: inline-size;
+  padding: clamp(0.5rem, 2.5vw, 2rem);
+  border: 1px solid var(--warning-yellow);
+  border-radius: 0.75rem;
+  background: #17191c url("../../assets/background/encounter.jpg") center / cover;
+  color: var(--galaxy-white);
 }
 
-.stalker-holder {
-  padding: 1.5rem;
-  width: 75%;
-  flex: 1;
+.panel {
+  display: grid;
+  grid-template-areas: "controls" "result" "board";
+  gap: 0.875rem clamp(0.875rem, 2.5cqw, 1.5rem);
+  width: min(100%, 54rem);
+  padding: clamp(0.75rem, 3cqw, 1.75rem);
+  border: 1px solid #536775;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #1a2029, #101319);
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+  text-align: left;
 }
 
-.button-container {
-  display: flex;
+.colonyControls {
+  grid-area: controls;
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.drawResult {
+  grid-area: result;
+  display: grid;
+  gap: 0.375rem;
+  align-self: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.drawHeading,
+.drawName {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.drawHeading {
+  color: var(--warning-yellow);
+  font-size: var(--font-size-s);
+  letter-spacing: 0.08em;
+}
+
+.drawName {
+  font-size: var(--font-size-l);
+  line-height: 1.2;
+}
+
+.drawMessage {
+  font-size: var(--font-size-s);
+}
+
+.blankMessage {
   width: 100%;
-  justify-content: space-between;
+  max-width: 32ch;
+  padding: clamp(0.75rem, 3cqw, 1.5rem);
+  font-size: var(--font-size-l);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.stalkerArtwork {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  border: 1px dashed #647788;
+  border-radius: 0.5rem;
+  background: radial-gradient(ellipse at center, #535163, #161c24 75%);
+}
+
+.stalkerArtwork img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0.375rem;
+  object-fit: contain;
+}
+
+@container (min-width: 38rem) {
+  .panel {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas: "controls result" "board result";
+  }
+
+  .colonyControls {
+    align-self: end;
+  }
+
+  .board {
+    align-self: start;
+  }
+
+  .stalkerArtwork {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.panel h3,
+.modal h3 {
+  color: var(--warning-yellow);
+  font-weight: 700;
+}
+
+.bagCount,
+.panel .empty,
+.modal .empty {
+  color: var(--futuristic-silver);
+  font-size: var(--font-size-s);
+}
+
+.panel .bagCount {
+  color: var(--galaxy-white);
+  font-size: var(--font-size-s);
+}
+
+.board {
+  grid-area: board;
+  display: grid;
+  gap: 0.375rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #3b4955;
+}
+
+.boardSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: var(--font-size-s);
+}
+
+.boardSummary li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  background: #27333f;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.5rem;
+}
+
+.panel button,
+.modal button {
+  min-height: 48px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.375rem;
+  background: #263745;
+  color: var(--galaxy-white);
+  font-size: var(--font-size-s);
+  line-height: 1.25;
+}
+
+.panel .primary,
+.modal .primary {
+  border-color: var(--warning-yellow);
+  background: var(--warning-yellow);
+  color: #14171b;
+  font-weight: 700;
+}
+
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.panel button:focus-visible,
+.modal button:focus-visible,
+.modal h3:focus-visible {
+  outline: 2px solid var(--galaxy-white);
+  outline-offset: 2px;
 }
 
 .modal {
-  width: 90vw;
-  height: 90vh;
+  width: min(calc(100% - 1.5rem), 36rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 1px solid #7693a9;
+  border-radius: 0.75rem;
+  background: #181e25;
+  color: var(--galaxy-white);
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.modalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #3b4955;
+}
+
+.modalBody {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.addActions,
+.boardActions {
+  margin-top: 0.5rem;
+}
+
+.addActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: 0.5rem;
+}
+
+.addActions button {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4.25rem;
+  padding: 0 0.5rem 0 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tileArtwork {
+  position: relative;
+  align-self: stretch;
+  border-radius: 0.3rem 0 0 0.3rem;
+  background: radial-gradient(ellipse at center, #777084, #353341);
+}
+
+.panel .boardSummary .stalkerThumbnail,
+.stalkerThumbnail {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.125rem;
+  border-radius: 0.25rem;
+  background-color: #535163;
+  object-fit: contain;
+}
+
+.tileArtwork .stalkerThumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0.1875rem;
+  background: transparent;
+}
+
+.boardActions {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.boardActions li {
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 16vw, 5.75rem) minmax(0, 1fr);
+  column-gap: 0.75rem;
+  border: 1px solid #3b4955;
+  border-radius: 0.375rem;
+}
+
+.boardEntry {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem 0.75rem 0.75rem 0;
+}
+
+.boardEntry .actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+}
+
+.boardActions p {
+  font-size: var(--font-size-s);
+  font-weight: 700;
 }

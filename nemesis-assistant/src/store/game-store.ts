@@ -7,6 +7,7 @@ import {
   developColony,
   drawForEncounter,
   removeUnleashed,
+  replenishAfterLastBlank,
   returnUnleashedToBag,
 } from "../engine/bag";
 import type { BagToken, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
@@ -45,6 +46,7 @@ type GameStore = PersistedGame & {
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
   drawForEncounter: (rng?: () => number) => EncounterResult;
+  replenishAfterLastBlank: () => boolean;
   developColony: (rng?: () => number) => ColonyDevelopmentResult;
   addTokenToBag: (token: BagToken) => void;
   returnUnleashedToBag: (stalker: NightStalker) => void;
@@ -114,6 +116,14 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const result = drawForEncounter(getColony(state), rng);
     updateColony(state, result.nextState);
     return result;
+  },
+  replenishAfterLastBlank: () => {
+    const state = get();
+    const colony = getColony(state);
+    const nextColony = replenishAfterLastBlank(colony);
+    if (nextColony === colony) return false;
+    updateColony(state, nextColony);
+    return true;
   },
   developColony: (rng) => {
     const state = get();

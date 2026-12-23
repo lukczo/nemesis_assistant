@@ -151,12 +151,31 @@ describe("game store", () => {
     updateGame({ bag: ["blank", "queen"], unleashedStalkers: ["adult"] });
     const { history } = useGameStore.getState();
 
-    expect(drawForEncounter(() => 0).addedAdultOnLastBlank).toBe(false);
+    expect(drawForEncounter(() => 0).isLastBlank).toBe(false);
     expect(developColony(() => 0.75).effect).toBe("check-nest");
     returnUnleashedToBag("larva");
     removeUnleashed("larva");
 
     expect(useGameStore.getState().history).toBe(history);
+    expect(useGameStore.getState().unleashedStalkers).toEqual(["adult"]);
+  });
+
+  it("records the adult added after the last blank only on confirmation", () => {
+    const { updateGame, drawForEncounter, replenishAfterLastBlank, undo } = useGameStore.getState();
+    updateGame({ bag: ["blank", "adult"] });
+    drawForEncounter(() => 0.75);
+    const { history } = useGameStore.getState();
+
+    expect(drawForEncounter(() => 0).isLastBlank).toBe(true);
+    expect(useGameStore.getState().bag).toEqual(["blank"]);
+    expect(useGameStore.getState().history).toBe(history);
+
+    expect(replenishAfterLastBlank()).toBe(true);
+    expect(replenishAfterLastBlank()).toBe(false);
+    expect(useGameStore.getState().bag).toEqual(["blank", "adult"]);
+    expect(useGameStore.getState().history).toHaveLength(history.length + 1);
+    undo();
+    expect(useGameStore.getState().bag).toEqual(["blank"]);
     expect(useGameStore.getState().unleashedStalkers).toEqual(["adult"]);
   });
 

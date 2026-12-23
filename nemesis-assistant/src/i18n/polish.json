@@ -41,13 +41,30 @@
   },
   "players_stage": {
     "title": "Faza Graczy",
-    "draw_stalker": "Losuj Nocnego Łowcę",
-    "add_stalker": "Dodaj Nocnego Łowcę"
+    "draw_stalker": "Losuj Nocnego Łowcę"
+  },
+  "colony": {
+    "manage": "Zarządzaj kolonią",
+    "bag_count": "Żetony w worku: {{count}} (puste: {{blankCount}})",
+    "on_board": "Na planszy (Uwolnieni)",
+    "empty_board": "Na planszy nie ma Nocnych Łowców.",
+    "empty_bag": "Worek jest pusty.",
+    "drawn": "Wylosowano:",
+    "blank": "Wylosowano pusty żeton. Żaden Nocny Łowca się nie pojawia.",
+    "last_blank": "Wylosowano pusty żeton jako ostatni w worku. Żaden Nocny Łowca się nie pojawia. Do worka dodano żeton dorosłego osobnika.",
+    "last_blank_only": "Wylosowano pusty żeton. W worku zostaje tylko pusty żeton.",
+    "last_blank_title": "Ostatni żeton w worku jest pusty",
+    "adult_supply_question": "Czy w zapasie obok planszy macie wolny żeton dorosłego osobnika?",
+    "adult_available": "Tak, dołóż do worka",
+    "adult_unavailable": "Brak żetonu",
+    "stalker_count": "{{stalker}} × {{count}}",
+    "add_to_bag": "Dodaj do worka",
+    "return_to_bag": "Wróć do worka",
+    "killed": "Zabity",
+    "close": "Zamknij"
   },
   "stalkers": {
     "nest": "Gniazdo",
-    "stalkers_in_nest": "Łowcy w gnieździe",
-    "no_stalker": "Brak łowcy",
     "larva": "Larwa",
     "creeper": "Pełzacz",
     "adult": "Dorosły osobnik",
