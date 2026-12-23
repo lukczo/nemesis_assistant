@@ -2,11 +2,19 @@
 
 ## Cel i stack projektu
 
-- PWA: stołowy asystent do gry planszowej *Nemesis: Lockdown*.
+- PWA: stołowy asystent do gry planszowej _Nemesis: Lockdown_.
 - Stack: React 18, TypeScript 5 (`strict`), Vite 4, CSS Modules,
   `i18next` (polski i angielski) oraz Vitest.
 - Aplikacja obsługuje ukryty stan, losowania, tory i księgowość fazy wydarzeń.
 - Fizyczna plansza odpowiada za ruch figurek i karty na ręce graczy.
+
+## Referencja zasad gry (`docs/`)
+
+Nie opieraj się na pamięci o podstawowym _Nemesis_ — przed implementacją lub zmianą logiki w `src/engine/` sprawdź odpowiedni plik:
+
+- `docs/lockdown-rules.md` — twarde liczby, tory, zasilanie, walka, kolonia, SWC i przypadki brzegowe.
+- `docs/algorithm.md` — warunki końca gry, Kreator Zakończenia Gry i algorytm Ostatecznego Skanowania.
+- `docs/room-names-map.md` — kanoniczne `RoomId` / `PowerZoneId` i klucze `i18n`.
 
 ## Granice architektury (twarde reguły)
 
@@ -43,9 +51,9 @@
   - `npm run build`.
 - Zgłoś nieudane lub niemożliwe do uruchomienia kontrole wraz z przyczyną.
 
-## Glosariusz zasad *Nemesis: Lockdown*
+## Glosariusz zasad _Nemesis: Lockdown_
 
-Nie myl tych zasad z zasadami bazowego *Nemesis*.
+Nie myl tych zasad z zasadami bazowego _Nemesis_.
 
 ### Postacie — 6 klas
 
