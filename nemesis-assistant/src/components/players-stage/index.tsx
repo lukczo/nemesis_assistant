@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
 import { Controls } from "../controls";
+import { CssPanel } from "../css-panel";
 import { Dashboard } from "../dashboard";
 import { EndGameNotice, EventPhase } from "../event-phase";
 import { MainLayout } from "../main-layout";
@@ -67,9 +68,8 @@ export const PlayersStage = () => {
         <div className={cls.controls}>
           <Controls>
             <Button type="button" disabled={!hasHistory} onClick={undo}>{t("undo")}</Button>
-            {phase === "player-phase" && (
-              <Button type="button" onClick={startEventPhase}>{t("finish_round")}</Button>
-            )}
+            {phase === "player-phase" && <CssPanel />}
+            {phase === "player-phase" && <Button type="button" onClick={startEventPhase}>{t("finish_round")}</Button>}
           </Controls>
         </div>
       }

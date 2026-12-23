@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
+import { getPendingCssToken } from "../../engine/css";
 import { EVENT_PHASE_ORDER } from "../../engine/round";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
@@ -11,6 +12,8 @@ export const EventPhase = () => {
   const { t } = useTranslation();
   const { roundNumber, eventStep: step, eventStepResult: result } = useGameStore((state) => state.round);
   const timeSpace = useGameStore((state) => state.timers.timeSpace);
+  const pendingCss = useGameStore((state) => Boolean(getPendingCssToken(state.css, state.timers.timeSpace)));
+  const players = useGameStore((state) => state.players);
   const resolveEventStep = useGameStore((state) => state.resolveEventStep);
   const continueEventStep = useGameStore((state) => state.continueEventStep);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -22,8 +25,10 @@ export const EventPhase = () => {
   if (!step) return null;
 
   const stepIndex = EVENT_PHASE_ORDER.indexOf(step);
+  const cssResult = result?.step === "css-launch" ? result : null;
   const timeResult = result?.step === "time-track" ? result : null;
   const colonyResult = result?.step === "colony-development" ? result : null;
+  const playerName = (id: number) => players.find((player) => player?.id === id)?.name || t("css.player", { number: id + 1 });
 
   return (
     <div className={cls.wizard}>
@@ -45,7 +50,30 @@ export const EventPhase = () => {
           ))}
         </ol>
         <h2 id="event-step-heading" ref={heading} tabIndex={-1}>{t(`eventPhase.steps.${step}`)}</h2>
-        {step === "css-launch" && <p>{t("eventPhase.cssReminder")}</p>}
+        {step === "css-launch" && (
+          cssResult ? (
+            <div className={cls.result} role="status">
+              <p>{t(`css.effects.${cssResult.triggeredToken.effect}`)}</p>
+              {cssResult.evacuatedIds.length + cssResult.returnedWithHeavyWounds.length > 0 ? (
+                <ul className={cls.checklist}>
+                  {cssResult.evacuatedIds.map((id) => (
+                    <li key={id}>{t("css.evacuated", {
+                      player: playerName(id),
+                      interpolation: { escapeValue: false },
+                    })}</li>
+                  ))}
+                  {cssResult.returnedWithHeavyWounds.map(({ playerId, podId }) => (
+                    <li key={playerId}>{t("css.returnedWounded", {
+                      player: playerName(playerId),
+                      pod: podId,
+                      interpolation: { escapeValue: false },
+                    })}</li>
+                  ))}
+                </ul>
+              ) : <p>{t("css.noOccupants")}</p>}
+            </div>
+          ) : <p>{t(pendingCss ? "css.tokenPresent" : "css.noToken", { field: timeSpace })}</p>
+        )}
         {step === "time-track" && (
           timeResult ? (
             <div className={cls.result} role="status">
@@ -95,7 +123,9 @@ export const EventPhase = () => {
           ) : <p>{t("eventPhase.colony.reminder")}</p>
         )}
         <div className={cls.actions}>
-          {step === "time-track" && !timeResult ? (
+          {step === "css-launch" && pendingCss && !cssResult ? (
+            <Button type="button" onClick={() => resolveEventStep(step)}>{t("css.reveal")}</Button>
+          ) : step === "time-track" && !timeResult ? (
             <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.moveTime")}</Button>
           ) : step === "colony-development" && !colonyResult ? (
             <Button type="button" onClick={() => resolveEventStep(step)}>{t("eventPhase.colony.draw")}</Button>

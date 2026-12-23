@@ -14,7 +14,7 @@
     "step3": "Żetony eksploracji na kafelkach",
     "step4": "żetony bramy głównej, łazika i windy na planszy.",
     "step5": "Zasilania na planszy i żetonie windy",
-    "step6": "Żetony SWC, połóż je na polach pod torem czasu"
+    "step6": "Aplikacja rozłoży zakryte żetony SWC na swoim torze czasu."
   },
   "setup_players": {
     "title": "SETUP02",
@@ -55,7 +55,53 @@
     "backup-power": { "name": "Zasilanie awaryjne" },
     "main-gate": { "name": "Brama główna" },
     "isolation": { "name": "Izolatka" },
-    "nest": { "name": "Gniazdo" }
+    "nest": { "name": "Gniazdo" },
+    "css-control": { "name": "Centrum kontroli SWC" }
+  },
+  "css": {
+    "title": "SWC",
+    "panelTitle": "System Wysyłki Cargo (SWC)",
+    "trackFaceDown": "Zakryty żeton SWC",
+    "trackRevealed": "Odkryty żeton SWC",
+    "player": "Gracz {{number}}",
+    "playerLabel": "Postać",
+    "choosePlayer": "Wybierz postać",
+    "pod": "Kapsuła {{pod}}",
+    "emptyPod": "Pusta",
+    "enterPod": "Wejdź do kapsuły",
+    "enterNamedPod": "Wejdź do kapsuły {{pod}}",
+    "boardingOpen": "Pod tym polem leży żeton SWC. Wystrzał rozpatrzysz w Fazie Wydarzeń.",
+    "boardingClosed": "Wejście do kapsuł będzie możliwe, gdy żeton czasu znajdzie się na polu z żetonem SWC.",
+    "noEligiblePlayers": "Wszystkie postacie są już w kapsułach lub ewakuowały się.",
+    "boardingHint": "Wejdź z odpowiedniego pomieszczenia SWC. Po wejściu odrzuć karty z ręki i spasuj.",
+    "helpLabel": "Centrum kontroli SWC – jak działa",
+    "helpBoarding": "Kapsuły Systemu Wysyłki Cargo (SWC) służą do ucieczki z bazy. Możesz wejść do pustej kapsuły z odpowiadającego jej pomieszczenia A, B lub C, gdy pod bieżącym polem czasu leży dowolny żeton SWC.",
+    "helpControl": "Wybierz zakryty żeton i użyj „Pokaż”, żeby go podejrzeć. Przesunięcie żetonu zmienia rundę, w której można skorzystać z kapsuł. Możesz przesunąć go o jedno pole, np. z 8 na wolne pole 7 lub 9. Żeton pod bieżącym polem czasu pozostaje na miejscu.",
+    "helpLaunch": "W kroku 4 Fazy Wydarzeń odkryj żeton pod bieżącym polem czasu. Wskazuje, które kapsuły startują. Postacie z kapsuł, które nie wystartują, wracają do swoich pomieszczeń SWC i otrzymują po 1 głębokiej ranie.",
+    "tokenLabel": "Żeton SWC do podglądu lub przesunięcia",
+    "chooseToken": "Wybierz żeton",
+    "noHiddenTokens": "Wszystkie żetony SWC są odkryte.",
+    "show": "Pokaż",
+    "hide": "Ukryj",
+    "preview": "Podgląd żetonu z pola {{field}} · {{effect}}",
+    "destinationLabel": "Pole docelowe",
+    "chooseDestination": "Wybierz pole",
+    "noDestinations": "Brak dostępnych pól",
+    "confirmMove": "Zatwierdź przesunięcie",
+    "moveConfirmed": "Przesunięto żeton SWC z pola {{from}} na pole {{to}}.",
+    "tokenPresent": "Pod polem czasu {{field}} leży zakryty żeton SWC.",
+    "noToken": "Na aktualnym polu czasu nie ma żetonu SWC do rozpatrzenia.",
+    "reveal": "Odkryj żeton SWC",
+    "evacuated": "{{player}} ewakuuje się. Zdejmij figurkę z planszy.",
+    "returnedWounded": "{{player}} wraca do pomieszczenia SWC {{pod}} i otrzymuje 1 głęboką ranę.",
+    "noOccupants": "Wszystkie kapsuły były puste.",
+    "effects": {
+      "launch_a": "Wystrzel kapsułę A",
+      "launch_b": "Wystrzel kapsułę B",
+      "launch_c": "Wystrzel kapsułę C",
+      "launch_all": "Wystrzel wszystkie kapsuły",
+      "no_launch": "Brak wystrzału"
+    }
   },
   "powerPanel": {
     "title": "Zasilanie",
@@ -110,7 +156,6 @@
       "event-card": "Karta wydarzenia",
       "colony-development": "Kolonia Nocnych Łowców"
     },
-    "cssReminder": "Sprawdź żeton SWC pod aktualnym polem czasu. Jeśli jest, odkryj go i rozpatrz wystrzał lub powrót postaci na fizycznej planszy.",
     "moveTime": "Przesuń czas o 1 pole",
     "timeAdvanced": "Żeton czasu przesunięto na pole {{field}}.",
     "powerDrop": "Spadek zasilania! {{zone}} przechodzi w ciemność (żeton {{token}}).",

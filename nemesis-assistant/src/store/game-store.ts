@@ -11,6 +11,15 @@ import {
   returnUnleashedToBag,
 } from "../engine/bag";
 import type { BagToken, ColonyState, ColonyDevelopmentResult, EncounterResult } from "../engine/bag";
+import {
+  createInitialCssState,
+  CSS_POD_IDS,
+  enterCssPod,
+  getPendingCssToken,
+  moveCssToken,
+  resolveCssLaunch,
+} from "../engine/css";
+import type { CssPodId, CssState, CssToken } from "../engine/css";
 import { removePlayer, upsertPlayer } from "../engine/players";
 import type { PlayerSetupData, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
@@ -27,8 +36,14 @@ import {
 } from "../engine/timers";
 import type { TimersState, TimeTrackEvent } from "../engine/timers";
 
-type AutomatedEventStep = Extract<EventPhaseStep, "time-track" | "colony-development">;
+type AutomatedEventStep = Extract<EventPhaseStep, "css-launch" | "time-track" | "colony-development">;
 type EventStepResult =
+  | {
+    step: "css-launch";
+    triggeredToken: CssToken;
+    evacuatedIds: number[];
+    returnedWithHeavyWounds: { playerId: number; podId: CssPodId }[];
+  }
   | { step: "time-track"; events: TimeTrackEvent[]; isolationOpened: boolean }
   | { step: "colony-development"; drawnToken: BagToken | null };
 
@@ -42,6 +57,7 @@ export type GlobalState = {
   unleashedStalkers: NightStalker[];
   power: PowerState;
   timers: TimersState;
+  css: CssState;
   round: GameRound;
 };
 
@@ -50,6 +66,7 @@ const createInitialGameProgress = (playerCount: number) => ({
   unleashedStalkers: [],
   power: createInitialPowerState(),
   timers: createInitialTimersState(),
+  css: createInitialCssState(),
   round: createInitialRoundState(),
 });
 
@@ -64,7 +81,7 @@ export type GameSnapshot = Omit<GlobalState, "language">;
 type PersistedGame = GlobalState & {
   history: GameSnapshot[];
 };
-type RoundFields = Pick<GameSnapshot, "power" | "timers" | "round">;
+type RoundFields = Pick<GameSnapshot, "power" | "timers" | "css" | "round">;
 type LegacySnapshot = Pick<GameSnapshot, "gameStage" | "players"> & Partial<RoundFields> & {
   bag: (BagToken | null)[];
   unleashedStalkers: (NightStalker | null)[];
@@ -86,6 +103,8 @@ type GameStore = PersistedGame & {
   nextEventStep: (rng?: () => number) => ColonyDevelopmentResult | undefined;
   resolveEventStep: (step: AutomatedEventStep, rng?: () => number) => void;
   continueEventStep: (step: EventPhaseStep) => void;
+  enterCssPod: (podId: CssPodId, playerId: number) => void;
+  moveCssToken: (tokenId: string, delta: -1 | 1) => boolean;
   toggleZonePower: (zoneId: PowerZoneId) => void;
   restoreBackupPower: (assignment: Parameters<typeof restoreBackupPower>[1]) => void;
   startSelfDestruct: () => void;
@@ -112,17 +131,19 @@ function snapshot(state: GameSnapshot): GameSnapshot {
     unleashedStalkers: [...state.unleashedStalkers],
     power: state.power,
     timers: state.timers,
+    css: state.css,
     round: state.round,
   };
 }
 
-function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState): GameSnapshot {
+function migrateSnapshot(state: LegacySnapshot, initialPower: PowerState, initialCss: CssState): GameSnapshot {
   return snapshot({
     ...state,
     bag: state.bag.map((token) => token ?? "blank"),
     unleashedStalkers: state.unleashedStalkers.filter((token): token is NightStalker => token !== null),
     power: state.power ?? initialPower,
     timers: state.timers ?? createInitialTimersState(),
+    css: state.css ?? initialCss,
     round: state.round ?? createInitialRoundState(),
   });
 }
@@ -141,7 +162,8 @@ function updateTimers(state: GameStore, timers: TimersState): void {
   if (timers !== state.timers) state.updateGame({ timers });
 }
 
-function isAutomatedStep(step: EventPhaseStep | null): step is AutomatedEventStep {
+function requiresResolution(state: GameStore, step: EventPhaseStep | null): step is AutomatedEventStep {
+  if (step === "css-launch") return Boolean(getPendingCssToken(state.css, state.timers.timeSpace));
   return step === "time-track" || step === "colony-development";
 }
 
@@ -152,6 +174,28 @@ function applyEventStep(
   rng?: () => number,
 ): ColonyDevelopmentResult | undefined {
   const awaitsConfirmation = nextRound === state.round;
+  if (step === "css-launch") {
+    const { nextState, triggeredToken, evacuatedIds, returnedWithHeavyWoundIds } =
+      resolveCssLaunch(state.css, state.timers.timeSpace);
+    if (!triggeredToken) return;
+
+    const returnedWithHeavyWounds = CSS_POD_IDS.flatMap((podId) => {
+      const playerId = state.css.pods[podId];
+      return playerId !== null && returnedWithHeavyWoundIds.includes(playerId) ? [{ playerId, podId }] : [];
+    });
+    state.updateGame({
+      css: nextState,
+      round: {
+        ...nextRound,
+        lastStepSummary: [triggeredToken.effect],
+        ...(awaitsConfirmation && {
+          eventStepResult: { step, triggeredToken, evacuatedIds, returnedWithHeavyWounds },
+        }),
+      },
+    });
+    return;
+  }
+
   if (step === "time-track") {
     const { nextTimers, nextPower, events } = advanceTimeTrack(state.timers, state.power);
     const endGame = events.find((event) => event.type === "end_game");
@@ -250,7 +294,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const { eventStepResult, ...round } = state.round;
     const nextRound = advanceEventStep(round);
     if (nextRound === round) return;
-    if (isAutomatedStep(round.eventStep) && !eventStepResult) {
+    if (!eventStepResult && requiresResolution(state, round.eventStep)) {
       return applyEventStep(state, round.eventStep, nextRound, rng);
     }
     state.updateGame({ round: { ...nextRound, lastStepSummary: [] } });
@@ -264,8 +308,24 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   continueEventStep: (step) => {
     const state = get();
     const { round } = state;
-    if (round.eventStep !== step || (isAutomatedStep(step) && !round.eventStepResult)) return;
+    if (round.eventStep !== step || (!round.eventStepResult && requiresResolution(state, step))) return;
     state.nextEventStep();
+  },
+  enterCssPod: (podId, playerId) => {
+    const state = get();
+    if (state.round.phase !== "player-phase" || !state.players.some((player) => player?.id === playerId)) return;
+
+    const css = enterCssPod(state.css, state.timers.timeSpace, podId, playerId);
+    if (css !== state.css) state.updateGame({ css });
+  },
+  moveCssToken: (tokenId, delta) => {
+    const state = get();
+    if (state.round.phase !== "player-phase") return false;
+
+    const css = moveCssToken(state.css, tokenId, delta, state.timers.timeSpace);
+    if (css === state.css) return false;
+    state.updateGame({ css });
+    return true;
   },
   toggleZonePower: (zoneId) => {
     const state = get();
@@ -300,14 +360,15 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 4,
+  version: 5,
   migrate: (persisted) => {
     const state = persisted as LegacyGame;
     const initialPower = state.power ?? createInitialPowerState();
+    const initialCss = state.css ?? createInitialCssState();
     return {
-      ...migrateSnapshot(state, initialPower),
+      ...migrateSnapshot(state, initialPower, initialCss),
       language: state.language,
-      history: state.history.map((previous) => migrateSnapshot(previous, initialPower)),
+      history: state.history.map((previous) => migrateSnapshot(previous, initialPower, initialCss)),
     };
   },
 }));

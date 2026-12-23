@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createInitialCssState } from "../../engine/css";
 import { createInitialPowerState } from "../../engine/power";
 import { createInitialRoundState } from "../../engine/round";
 import { createInitialTimersState } from "../../engine/timers";
@@ -28,7 +29,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(4);
+    expect(saved.version).toBe(5);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -124,6 +125,31 @@ describe("game store", () => {
     expect(useGameStore.getState()).toMatchObject({ power, timers, round, bag: ["blank"] });
   });
 
+  it("deals a single CSS schedule across a version 4 save and all its undo snapshots", async () => {
+    const { gameStage, players, bag, unleashedStalkers, power, timers, round } = useGameStore.getState();
+    const snapshot = { gameStage, players, bag, unleashedStalkers, power, timers, round };
+    data.set("nemesis-lockdown-assistant:v1", JSON.stringify({
+      version: 4,
+      state: {
+        ...snapshot,
+        gameStage: "players-stage",
+        timers: { ...timers, timeSpace: 8 },
+        language: "polish",
+        history: [snapshot, { ...snapshot, timers: { ...timers, timeSpace: 9 } }],
+      },
+    }));
+
+    await useGameStore.persist.rehydrate();
+
+    const { css, history, undo } = useGameStore.getState();
+    expect(css.tokens).toHaveLength(6);
+    expect(css.tokens.every(({ revealed }) => !revealed)).toBe(true);
+    expect(css).toMatchObject({ pods: { A: null, B: null, C: null }, evacuatedPlayerIds: [] });
+    expect(history.map((previous) => previous.css)).toEqual([css, css]);
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ css, timers: { timeSpace: 9 } });
+  });
+
   it("initializes the game for the occupied slots and undoes the setup transition", () => {
     const { upsertPlayer, updateGame, undo } = useGameStore.getState();
     const setupBag = useGameStore.getState().bag;
@@ -133,7 +159,8 @@ describe("game store", () => {
     const setupTimers = { ...createInitialTimersState(), timeSpace: 13 };
     const setupRound = { ...createInitialRoundState(), roundNumber: 3 };
     const setupPower = { ...createInitialPowerState(() => 0.99), backupPowerActive: true };
-    updateGame({ power: setupPower, timers: setupTimers, round: setupRound });
+    const setupCss = { ...createInitialCssState(() => 0.99), tokens: [] };
+    updateGame({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss });
 
     updateGame({ gameStage: "players-stage" });
 
@@ -143,10 +170,80 @@ describe("game store", () => {
     expect(useGameStore.getState().power.backupPowerActive).toBe(false);
     expect(useGameStore.getState().timers).toEqual(createInitialTimersState());
     expect(useGameStore.getState().round).toEqual(createInitialRoundState());
+    expect(useGameStore.getState().css.tokens).toHaveLength(6);
     undo();
     expect(useGameStore.getState().gameStage).toBe("add-players");
     expect(useGameStore.getState().bag).toEqual(setupBag);
-    expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound });
+    expect(useGameStore.getState()).toMatchObject({ power: setupPower, timers: setupTimers, round: setupRound, css: setupCss });
+  });
+
+  it("undoes CSS control and boarding, and skips rejected CSS actions in undo history", () => {
+    const { updateGame, upsertPlayer, enterCssPod, moveCssToken, undo } = useGameStore.getState();
+    const css = createInitialCssState(() => 0.99);
+    const { id } = css.tokens[0];
+    updateGame({ css, timers: { ...createInitialTimersState(), timeSpace: 9 } });
+    upsertPlayer(0, { name: "Ada", character: "hacker" });
+    const before = useGameStore.getState();
+
+    enterCssPod("A", 0);
+    expect(moveCssToken(id, 1)).toBe(true);
+    enterCssPod("A", 0);
+    expect(useGameStore.getState().history).toHaveLength(before.history.length + 1);
+    undo();
+    expect(useGameStore.getState().css).toEqual(css);
+
+    expect(moveCssToken(id, -1)).toBe(true);
+    enterCssPod("A", 0);
+    enterCssPod("B", 0);
+    enterCssPod("B", 7);
+    expect(moveCssToken(id, -1)).toBe(false);
+    expect(useGameStore.getState().history).toHaveLength(before.history.length + 2);
+    expect(useGameStore.getState().css.pods.A).toBe(0);
+    undo();
+    expect(useGameStore.getState().css.pods.A).toBeNull();
+    expect(useGameStore.getState().css.tokens[0].space).toBe(9);
+    undo();
+    expect(useGameStore.getState().css).toEqual(css);
+  });
+
+  it("resolves CSS before advancing time and persists the named pod outcomes and undo", async () => {
+    const { updateGame, upsertPlayer, enterCssPod, startEventPhase, continueEventStep, resolveEventStep, undo } =
+      useGameStore.getState();
+    updateGame({ css: createInitialCssState(() => 0.99), timers: { ...createInitialTimersState(), timeSpace: 10 } });
+    upsertPlayer(0, { name: "Ada", character: "hacker" });
+    upsertPlayer(3, { name: "Ola", character: "watchman" });
+    enterCssPod("A", 0);
+    enterCssPod("C", 3);
+    startEventPhase();
+    const before = useGameStore.getState();
+
+    continueEventStep("css-launch");
+    expect(useGameStore.getState().round).toBe(before.round);
+    resolveEventStep("css-launch");
+    resolveEventStep("css-launch");
+    const resolved = useGameStore.getState();
+    expect(resolved.timers.timeSpace).toBe(10);
+    expect(resolved.history).toHaveLength(before.history.length + 1);
+    expect(resolved.css).toMatchObject({ evacuatedPlayerIds: [0], pods: { A: null, B: null, C: null } });
+    expect(resolved.round.eventStepResult).toEqual({
+      step: "css-launch",
+      triggeredToken: { ...before.css.tokens[0], revealed: true },
+      evacuatedIds: [0],
+      returnedWithHeavyWounds: [{ playerId: 3, podId: "C" }],
+    });
+
+    const saved = data.get("nemesis-lockdown-assistant:v1") ?? "";
+    useGameStore.getState().resetGame();
+    data.set("nemesis-lockdown-assistant:v1", saved);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState()).toMatchObject({ css: resolved.css, round: resolved.round });
+    continueEventStep("css-launch");
+    expect(useGameStore.getState().round.eventStep).toBe("time-track");
+    expect(useGameStore.getState().round.eventStepResult).toBeUndefined();
+    undo();
+    expect(useGameStore.getState().round).toEqual(resolved.round);
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ css: before.css, round: before.round });
   });
 
   it("runs the event phase and records colony development with the round transition", () => {

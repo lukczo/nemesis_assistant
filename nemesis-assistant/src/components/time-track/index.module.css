@@ -45,9 +45,10 @@
 
 .track li {
   display: grid;
+  grid-template-rows: auto 0.35rem 0.75rem;
   justify-items: center;
   align-content: center;
-  min-height: 1.8rem;
+  min-height: 2.25rem;
   border: 1px solid #4a5d6e;
   border-radius: 0.25rem;
   color: #b6cadd;
@@ -103,6 +104,24 @@
   background: currentColor;
 }
 
+.cssMarker {
+  align-self: center;
+  padding-inline: 0.1rem;
+  border: 1px solid #a7e4ff;
+  border-radius: 0.2rem;
+  background: #a7e4ff;
+  color: #0e2131;
+  font-size: 0.55rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.cssRevealed {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
 .timers,
 .doors {
   display: grid;
@@ -153,45 +172,6 @@
   line-height: 1.2;
 }
 
-.helpToggle {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 44px;
-  width: 100%;
-  padding: 0.15rem 0;
-  border: 0;
-  border-radius: 0.25rem;
-  background: transparent;
-  color: inherit;
-  font-weight: inherit;
-  text-align: start;
-  line-height: 1.15;
-}
-
-.infoIcon {
-  display: grid;
-  flex: 0 0 1rem;
-  place-items: center;
-  height: 1rem;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  color: #a7e4ff;
-  font-size: 0.75rem;
-}
-
-.helpToggle:hover .infoIcon,
-.helpToggle[aria-expanded="true"] .infoIcon {
-  background: #a7e4ff;
-  color: #101923;
-}
-
-.helpText {
-  padding: 0.4rem;
-  border-inline-start: 2px solid #5797bb;
-  background: #192633;
-}
-
 .timer button:focus-visible {
   outline: 2px solid #a7e4ff;
   outline-offset: 2px;
@@ -216,9 +196,5 @@
 @media (max-width: 520px) {
   .track {
     grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-
-  .helpToggle {
-    font-size: 0.9rem;
   }
 }

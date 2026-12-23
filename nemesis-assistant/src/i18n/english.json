@@ -13,7 +13,7 @@
     "step3": "Exploration tokens on the tiles.",
     "step4": "Main gate, rover, and elevator tokens on the board.",
     "step5": "Power sources on the board and elevator token.",
-    "step6": "SWC tokens, place them on the fields below the time track."
+    "step6": "The app will place face-down CSS tokens on its time track."
   },
   "setup_players": {
     "title": "SETUP02",
@@ -54,7 +54,53 @@
     "backup-power": { "name": "Backup Power Supply" },
     "main-gate": { "name": "Main Gate" },
     "isolation": { "name": "Isolation Room" },
-    "nest": { "name": "Nest" }
+    "nest": { "name": "Nest" },
+    "css-control": { "name": "CSS Control" }
+  },
+  "css": {
+    "title": "CSS",
+    "panelTitle": "Cargo Sending System (CSS)",
+    "trackFaceDown": "Face-down CSS token",
+    "trackRevealed": "Revealed CSS token",
+    "player": "Player {{number}}",
+    "playerLabel": "Character",
+    "choosePlayer": "Choose a character",
+    "pod": "Pod {{pod}}",
+    "emptyPod": "Empty",
+    "enterPod": "Enter pod",
+    "enterNamedPod": "Enter pod {{pod}}",
+    "boardingOpen": "There is a CSS token under this space. Resolve the launch in the Event Phase.",
+    "boardingClosed": "Boarding opens when the time token reaches a space with a CSS token.",
+    "noEligiblePlayers": "All characters are already in pods or have evacuated.",
+    "boardingHint": "Enter from the matching CSS Hatch. After entering, discard your hand and pass.",
+    "helpLabel": "CSS Control – how it works",
+    "helpBoarding": "Cargo Sending System (CSS) pods let characters escape the facility. You can enter an empty pod from its matching CSS Hatch A, B, or C when any CSS token is under the current time space.",
+    "helpControl": "Choose a face-down token and use Show to peek at it. Moving a token changes the round in which the pods can be used. You can move it by one space, for example from space 8 to an empty space 7 or 9. A token under the current time space stays in place.",
+    "helpLaunch": "At step 4 of the Event Phase, reveal the token under the current time space. It tells you which pods launch. Characters in pods that do not launch return to their CSS Hatches and suffer 1 Serious Wound each.",
+    "tokenLabel": "CSS token to peek at or move",
+    "chooseToken": "Choose a token",
+    "noHiddenTokens": "All CSS tokens have been revealed.",
+    "show": "Show",
+    "hide": "Hide",
+    "preview": "Preview of the token on space {{field}} · {{effect}}",
+    "destinationLabel": "Destination space",
+    "chooseDestination": "Choose a space",
+    "noDestinations": "No available spaces",
+    "confirmMove": "Confirm move",
+    "moveConfirmed": "CSS token moved from space {{from}} to space {{to}}.",
+    "tokenPresent": "There is a face-down CSS token under time space {{field}}.",
+    "noToken": "There is no CSS token to resolve on the current time space.",
+    "reveal": "Reveal CSS token",
+    "evacuated": "{{player}} evacuates. Remove their miniature from the board.",
+    "returnedWounded": "{{player}} returns to CSS Hatch {{pod}} and suffers 1 Serious Wound.",
+    "noOccupants": "All pods were empty.",
+    "effects": {
+      "launch_a": "Launch Pod A",
+      "launch_b": "Launch Pod B",
+      "launch_c": "Launch Pod C",
+      "launch_all": "Launch all pods",
+      "no_launch": "No launch"
+    }
   },
   "powerPanel": {
     "title": "Power",
@@ -109,7 +155,6 @@
       "event-card": "Event Card",
       "colony-development": "Night Stalker Colony"
     },
-    "cssReminder": "Check for a CSS token below the current time space. If present, reveal it and resolve the launch or returning characters on the physical board.",
     "moveTime": "Advance time by 1 space",
     "timeAdvanced": "The time token moved to space {{field}}.",
     "powerDrop": "Power drop! {{zone}} goes dark (token {{token}}).",

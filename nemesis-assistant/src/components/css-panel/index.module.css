@@ -1,0 +1,113 @@
+.modal {
+  width: min(28rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid #5797bb;
+  border-radius: 0.65rem;
+  background: #101923;
+  color: #edf4ff;
+}
+
+.modal[open],
+.control {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.modal::backdrop {
+  background: rgb(2 7 13 / 80%);
+}
+
+.modal p,
+.modal label {
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.modal h2,
+.modal h3,
+.pods strong {
+  font-weight: bold;
+}
+
+.field,
+.pods {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem;
+  border: 1px solid #5797bb;
+  border-radius: 0.4rem;
+  background: #152b3c;
+  color: #edf4ff;
+  color-scheme: dark;
+}
+
+.pods li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #354657;
+  border-radius: 0.4rem;
+  background: #162b3c;
+}
+
+.control {
+  border-top: 1px solid #354657;
+  padding-top: 0.65rem;
+}
+
+.actions {
+  justify-self: start;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.35rem;
+}
+
+.move .field {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.modal button:not([aria-expanded]) {
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+  color: #a7e4ff;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+}
+
+.modal button:disabled {
+  color: #a8b1bb;
+}
+
+.modal :focus-visible {
+  outline: 2px solid #a7e4ff;
+  outline-offset: 2px;
+}
+
+.effect,
+.status {
+  padding: 0.5rem;
+  border-inline-start: 3px solid #6fceef;
+  background: #162b3c;
+}
+
+.status strong {
+  font-weight: bold;
+}
+
+.close {
+  justify-self: end;
+}
