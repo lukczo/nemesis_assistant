@@ -8,6 +8,7 @@ import { createInitialTimersState } from "../../engine/timers";
 
 const data = new Map<string, string>();
 let useGameStore: typeof import("../game-store").useGameStore;
+let getEndGameSummary: typeof import("../game-store").getEndGameSummary;
 
 beforeAll(async () => {
   vi.stubGlobal("localStorage", {
@@ -16,7 +17,7 @@ beforeAll(async () => {
     removeItem: (key: string) => data.delete(key),
   });
   vi.stubGlobal("window", { localStorage });
-  ({ useGameStore } = await import("../game-store"));
+  ({ getEndGameSummary, useGameStore } = await import("../game-store"));
 });
 
 describe("game store", () => {
@@ -31,7 +32,7 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(8);
+    expect(saved.version).toBe(9);
     expect(saved.state.history[0].bag).toEqual(before);
   });
 
@@ -284,6 +285,8 @@ describe("game store", () => {
     expect(takePlanFromNeutralPool(3)).toBeUndefined();
     const dead = useGameStore.getState();
     expect(dead.players[3]?.status).toBe("dead");
+    expect(dead.round).toMatchObject({ phase: "endgame", endGameReason: "time_expired" });
+    expect(dead.timers.timeSpace).toBe(0);
     expect(dead.contingency).toEqual({
       ...drawn,
       playerPlans: { 3: [] },
@@ -295,6 +298,7 @@ describe("game store", () => {
     undo();
     expect(useGameStore.getState().players[3]?.status).toBe("active");
     expect(useGameStore.getState().contingency).toEqual(drawn);
+    expect(useGameStore.getState().round.phase).toBe("player-phase");
     undo();
     expect(useGameStore.getState().contingency).toEqual(initial);
   });
@@ -318,6 +322,134 @@ describe("game store", () => {
     expect(useGameStore.getState().history).toHaveLength(3);
     undo();
     expect(useGameStore.getState().contingency).toEqual(contingency);
+  });
+
+  it("moves time to the self-destruct token when the last active player takes shelter and undoes both changes", () => {
+    const { updateGame, upsertPlayer, setPlayerStatus, startSelfDestruct, undo } = useGameStore.getState();
+    updateGame({ gameStage: "add-players" });
+    upsertPlayer(1, { name: "Ada", character: "hacker" });
+    upsertPlayer(4, { name: "Ola", character: "survivor" });
+    updateGame({ gameStage: "players-stage" });
+    setPlayerStatus(1, "bunker");
+    startSelfDestruct();
+    const before = useGameStore.getState();
+    expect(before.round.phase).toBe("player-phase");
+
+    setPlayerStatus(4, "isolation");
+    const ended = useGameStore.getState();
+    expect(ended.round).toMatchObject({ phase: "endgame", endGameReason: "base_destroyed" });
+    expect(ended.timers).toMatchObject({ timeSpace: 12, selfDestruct: { status: "yellow", space: 12 } });
+    expect(getEndGameSummary(ended).players.map(({ survivedLocation }) => survivedLocation)).toEqual([true, false]);
+    undo();
+    expect(useGameStore.getState()).toMatchObject({ players: before.players, round: before.round, timers: before.timers });
+  });
+
+  it("advances a manual endgame only after required answers and restores the wizard after a reload and undo", async () => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(0, { name: "Ada", character: "rabbit" });
+    game.upsertPlayer(2, { name: "Ola", character: "hacker" });
+    game.upsertPlayer(4, { name: "Maja", character: "watchman" });
+    game.updateGame({ gameStage: "players-stage" });
+    game.setPlayerStatus(0, "isolation");
+    game.setPlayerStatus(2, "bunker");
+    game.startEventPhase();
+
+    game.endGameManually("alarm_procedure");
+    expect(useGameStore.getState().round).toMatchObject({ phase: "endgame", endGameReason: "alarm_procedure" });
+    game.undo();
+    expect(useGameStore.getState().round.phase).toBe("event-phase");
+    game.endGameManually("alarm_procedure");
+    game.setContingencyResult(0, true);
+    expect(useGameStore.getState().endgame.contingencyResults).toEqual({});
+    game.revealActivePlan();
+    game.setContingencyResult(0, true);
+    game.setContingencyResult(4, true);
+    game.advanceEndGameWizard();
+    expect(useGameStore.getState().endgame).toMatchObject({ step: 1, contingencyResults: { 0: true } });
+    expect(useGameStore.getState().endgame.contingencyResults[4]).toBeUndefined();
+    game.setContingencyResult(2, true);
+    game.advanceEndGameWizard();
+
+    game.answerFinalScan(0, "hasLarvaOnBoard", true);
+    game.answerFinalScan(0, "hasInfectedContaminationCard", false);
+    game.answerFinalScan(0, "drewAnyContaminationInTop4", true);
+    game.answerFinalScan(2, "hasLarvaOnBoard", false);
+    game.advanceEndGameWizard();
+    expect(useGameStore.getState().endgame.step).toBe(2);
+    game.answerFinalScan(2, "hasInfectedContaminationCard", false);
+    game.advanceEndGameWizard();
+    game.setObjectiveCompleted(0, true);
+    game.setObjectiveCompleted(2, true);
+    game.advanceEndGameWizard();
+
+    const completed = useGameStore.getState();
+    const saved = data.get("nemesis-lockdown-assistant:v1") ?? "";
+    game.resetGame();
+    data.set("nemesis-lockdown-assistant:v1", saved);
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().endgame).toEqual(completed.endgame);
+    expect(completed.endgame).toMatchObject({ step: 3, completed: true, objectiveResults: { 2: true } });
+    expect(completed.endgame.objectiveResults[0]).toBeUndefined();
+    expect(getEndGameSummary(useGameStore.getState())).toMatchObject({
+      soleSurvivorId: 2,
+      anyNemesisSurvivorAlive: false,
+      players: [
+        { playerId: 0, finalScanResult: "died_step_b", isWinner: false },
+        { playerId: 2, finalScanResult: "survived", isWinner: true },
+        { playerId: 4, survivedLocation: false, isWinner: false },
+      ],
+    });
+    game.undo();
+    expect(useGameStore.getState().endgame).toMatchObject({ step: 3, completed: false });
+  });
+
+  it("opens the wizard in a version 8 endgame and preserves its revealed contingency and undo history", async () => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(0, { name: "Ada", character: "hacker" });
+    game.updateGame({ gameStage: "players-stage" });
+    game.setPlayerStatus(0, "isolation");
+    game.revealActivePlan();
+    const expected = useGameStore.getState().contingency;
+    const key = "nemesis-lockdown-assistant:v1";
+    const saved = JSON.parse(data.get(key) ?? "");
+    saved.version = 8;
+    data.set(key, JSON.stringify(saved, (key, value) => key === "endgame" ? undefined : value));
+
+    await useGameStore.persist.rehydrate();
+
+    expect(useGameStore.getState()).toMatchObject({
+      contingency: expected,
+      round: { phase: "endgame" },
+      endgame: { step: 1, completed: false },
+    });
+    game.undo();
+    expect(useGameStore.getState().contingency).toEqual({ ...expected, activePlanRevealed: false });
+    game.undo();
+    expect(useGameStore.getState()).toMatchObject({ round: { phase: "player-phase" }, endgame: { step: 1 } });
+  });
+
+  it("enters endgame when the final active player evacuates in the CSS launch step", () => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(0, { name: "Ada", character: "hacker" });
+    game.updateGame({ gameStage: "players-stage" });
+    game.updateGame({ css: createInitialCssState(() => 0.99), timers: { ...createInitialTimersState(), timeSpace: 10 } });
+    game.enterCssPod("A", 0);
+    game.startEventPhase();
+    const before = useGameStore.getState();
+
+    game.resolveEventStep("css-launch");
+
+    expect(useGameStore.getState()).toMatchObject({
+      players: [{ id: 0, status: "css" }, undefined, undefined, undefined, undefined],
+      round: { phase: "endgame", eventStep: null, endGameReason: "time_expired" },
+      css: { evacuatedPlayerIds: [0] },
+    });
+    expect(useGameStore.getState().round.eventStepResult).toBeUndefined();
+    game.undo();
+    expect(useGameStore.getState()).toMatchObject({ css: before.css, players: before.players, round: before.round });
   });
 
   it("undoes CSS control and boarding, and skips rejected CSS actions in undo history", () => {

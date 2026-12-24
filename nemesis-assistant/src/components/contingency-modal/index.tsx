@@ -34,7 +34,6 @@ export const ActiveContingency = () => {
 
   return (
     <div className={cls.activePlan}>
-      <h3>{t("contingency.activePlan")}</h3>
       {activePlanRevealed ? (
         <div role="status"><PlanDetails plan={activePlan} /></div>
       ) : <Button type="button" onClick={revealActivePlan}>{t("contingency.revealActive")}</Button>}

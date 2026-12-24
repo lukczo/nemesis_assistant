@@ -1,11 +1,9 @@
 import { useEffect, useRef } from "react";
-import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import { getPendingCssToken } from "../../engine/css";
 import { EVENT_PHASE_ORDER } from "../../engine/round";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
-import { ActiveContingency } from "../contingency-modal";
 import { PowerPanel } from "../power-panel";
 import { AttackTarget } from "./attack-target";
 import cls from "./index.module.css";
@@ -152,28 +150,6 @@ export const EventPhase = () => {
         </div>
       </section>
       {step === "event-card" && <PowerPanel />}
-    </div>
-  );
-};
-
-export const EndGameNotice = () => {
-  const { t } = useTranslation();
-  const reason = useGameStore((state) => state.round.endGameReason);
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  return (
-    <div className={cls.wizard}>
-      <section className={clsx(cls.panel, cls.endGame)} aria-labelledby="end-game-heading">
-        <h2 id="end-game-heading" ref={heading} tabIndex={-1}>
-          {reason ? t(`eventPhase.endGame.reasons.${reason}`) : t("eventPhase.endGame.title")}
-        </h2>
-        <p>{t("eventPhase.endGame.followup")}</p>
-        <ActiveContingency />
-      </section>
     </div>
   );
 };

@@ -203,12 +203,77 @@
     "startRound": "Rozpocznij rundę {{round}}",
     "endGame": {
       "title": "Koniec gry",
-      "followup": "Rozpatrz zakończenie gry na fizycznej planszy.",
       "reasons": {
-        "alarm_procedure": "Żeton czasu opuścił pole Procedury alarmowej.",
-        "time_expired": "Żeton czasu dotarł do ostatniego pola toru.",
-        "base_destroyed": "Autodestrukcja zniszczyła bazę."
+        "alarm_procedure": "Procedura alarmowa zakończyła grę.",
+        "time_expired": "Czas na ewakuację dobiegł końca.",
+        "base_destroyed": "Baza została zniszczona."
       }
+    }
+  },
+  "endgame": {
+    "stepTitle": "Krok {{step}} z 3 — {{title}}",
+    "steps": {
+      "1": "Obowiązujący Plan Awaryjny",
+      "2": "Ostateczne Skanowanie",
+      "3": "Weryfikacja Celów"
+    },
+    "noLocationSurvivors": "Żadna postać nie przeżyła w swojej końcowej lokalizacji.",
+    "noContingencySurvivors": "Żadna postać nie przeżyła obowiązującego planu awaryjnego.",
+    "noScanSurvivors": "Żadna postać nie dotarła do weryfikacji celów.",
+    "survivedPlan": "Przeżył plan",
+    "eliminated": "Wyeliminowany",
+    "yes": "Tak",
+    "no": "Nie",
+    "scan": {
+      "answerFor": "Odpowiedź w Ostatecznym Skanowaniu gracza {{player}}",
+      "hasLarvaOnBoard": {
+        "question": "Czy na planszy postaci jest larwa?"
+      },
+      "hasInfectedContaminationCard": {
+        "question": "Krok A — Czy masz zarażoną kartę skażenia?",
+        "instruction": "Przeskanuj wszystkie karty skażenia z ręki, stosu akcji i stosu kart odrzuconych."
+      },
+      "drewAnyContaminationInTop4": {
+        "question": "Krok B — Czy wśród 4 dobranych kart jest dowolna karta skażenia?",
+        "instruction": "Przetasuj wszystkie karty z ręki, stosu akcji i stosu kart odrzuconych. Dobierz 4 karty. Liczy się każda karta skażenia, zarażona lub niezarażona."
+      },
+      "results": {
+        "survived": "Postać przeżyła Ostateczne Skanowanie",
+        "died_step_b": "Postać zginęła w Kroku B Ostatecznego Skanowania"
+      }
+    },
+    "knowledge": "Poziom Wiedzy {{level}}",
+    "knowledgeTokenInactive": "Nieaktywny żeton wiedzy z Archiwum",
+    "soleSurvivor": "Jedyny ocalały",
+    "nemesisSurvivorsAlive": "Co najmniej jedna postać z grupy Ocalałych z Nemesis żyje.",
+    "noNemesisSurvivors": "Żadna postać z grupy Ocalałych z Nemesis nie żyje.",
+    "discoveredWeaknesses": "Odkryte słabości w Laboratorium",
+    "noDiscoveredWeaknesses": "Brak odkrytych słabości.",
+    "objectiveHint": "Sprawdź wybraną kartę celu oraz wymagane znaczniki na fizycznej planszy, np. znacznik wysłanego sygnału.",
+    "objectiveCompleted": "Cel zrealizowany",
+    "showSummary": "Pokaż wyniki końcowe",
+    "summary": "Podsumowanie gry",
+    "winners": "Zwycięzcy",
+    "noWinners": "Nikt nie wygrał.",
+    "outcomes": {
+      "location": "Postać zginęła w swojej końcowej lokalizacji",
+      "contingency": "Postać została wyeliminowana przez plan awaryjny",
+      "scan": "Postać zginęła podczas Ostatecznego Skanowania",
+      "objective": "Postać przeżyła bez realizacji celu",
+      "winner": "Postać wygrała grę"
+    },
+    "manual": {
+      "open": "Zakończ grę",
+      "confirmation": "Potwierdź zakończenie gry, aby rozpocząć kreator. Tę akcję można cofnąć.",
+      "reason": "Powód zakończenia gry",
+      "chooseReason": "Wybierz powód",
+      "reasons": {
+        "time_expired": "Upłynął czas na ewakuację",
+        "alarm_procedure": "Procedura alarmowa",
+        "base_destroyed": "Zniszczenie bazy"
+      },
+      "cancel": "Anuluj",
+      "confirm": "Potwierdź zakończenie gry"
     }
   },
   "lab": {

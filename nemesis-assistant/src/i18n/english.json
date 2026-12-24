@@ -202,12 +202,77 @@
     "startRound": "Start round {{round}}",
     "endGame": {
       "title": "Game Over",
-      "followup": "Resolve the end of the game on the physical board.",
       "reasons": {
-        "alarm_procedure": "The time token left the Emergency Procedure space.",
-        "time_expired": "The time token reached the final space of the track.",
-        "base_destroyed": "Self-destruct destroyed the facility."
+        "alarm_procedure": "The Emergency Procedure ended the game.",
+        "time_expired": "Evacuation time ran out.",
+        "base_destroyed": "The facility was destroyed."
       }
+    }
+  },
+  "endgame": {
+    "stepTitle": "Step {{step}} of 3 — {{title}}",
+    "steps": {
+      "1": "Active Contingency",
+      "2": "Final Scan",
+      "3": "Verify Objectives"
+    },
+    "noLocationSurvivors": "No characters survived in their final locations.",
+    "noContingencySurvivors": "No characters survived the Active Contingency.",
+    "noScanSurvivors": "No characters survived to verify their objectives.",
+    "survivedPlan": "Survived the Contingency",
+    "eliminated": "Eliminated",
+    "yes": "Yes",
+    "no": "No",
+    "scan": {
+      "answerFor": "Final Scan answer for {{player}}",
+      "hasLarvaOnBoard": {
+        "question": "Is there a Larva on the character board?"
+      },
+      "hasInfectedContaminationCard": {
+        "question": "Step A — Is any Contamination card infected?",
+        "instruction": "Scan all Contamination cards in your hand, Action deck and discard pile."
+      },
+      "drewAnyContaminationInTop4": {
+        "question": "Step B — Did you draw any Contamination card among the four cards?",
+        "instruction": "Shuffle all cards from your hand, Action deck and discard pile, then draw four. Any Contamination card counts, infected or uninfected."
+      },
+      "results": {
+        "survived": "Survived the Final Scan",
+        "died_step_b": "Died in Step B of the Final Scan"
+      }
+    },
+    "knowledge": "Knowledge level {{level}}",
+    "knowledgeTokenInactive": "Archives Knowledge token inactive",
+    "soleSurvivor": "Sole survivor",
+    "nemesisSurvivorsAlive": "At least one survivor from Nemesis is still alive.",
+    "noNemesisSurvivors": "No survivors from Nemesis are still alive.",
+    "discoveredWeaknesses": "Revealed Laboratory Weaknesses",
+    "noDiscoveredWeaknesses": "No Weaknesses were revealed.",
+    "objectiveHint": "Check the selected Objective card and any required markers, such as the Signal marker, on the physical board.",
+    "objectiveCompleted": "Objective completed",
+    "showSummary": "Show final results",
+    "summary": "Final Results",
+    "winners": "Winners",
+    "noWinners": "No one won.",
+    "outcomes": {
+      "location": "Did not survive at their final location",
+      "contingency": "Eliminated by the Active Contingency",
+      "scan": "Died in the Final Scan",
+      "objective": "Survived with an incomplete objective",
+      "winner": "Won the game"
+    },
+    "manual": {
+      "open": "End game",
+      "confirmation": "Confirm the end of the game to begin the wizard. You can undo this action.",
+      "reason": "Reason for ending the game",
+      "chooseReason": "Select a reason",
+      "reasons": {
+        "time_expired": "Evacuation time expired",
+        "alarm_procedure": "Emergency Procedure",
+        "base_destroyed": "Facility destroyed"
+      },
+      "cancel": "Cancel",
+      "confirm": "Confirm end of game"
     }
   },
   "lab": {

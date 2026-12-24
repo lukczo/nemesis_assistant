@@ -111,14 +111,6 @@
   outline-offset: 2px;
 }
 
-.endGame {
-  border-color: #ac6066;
-}
-
-.endGame h2 {
-  color: #ffc0b5;
-}
-
 .targetHelper {
   border: 1px solid #4a5d6e;
   border-radius: 0.35rem;

@@ -44,14 +44,12 @@
 .content h2,
 .content h3,
 .content strong,
-.activePlan h3,
 .activePlan strong {
   font-weight: 700;
 }
 
 .content h2,
-.locked,
-.activePlan h3 {
+.locked {
   color: var(--warning-yellow);
 }
 

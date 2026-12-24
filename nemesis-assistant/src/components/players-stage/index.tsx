@@ -8,7 +8,9 @@ import { ContingencyModal } from "../contingency-modal";
 import { CssPanel } from "../css-panel";
 import { Dashboard } from "../dashboard";
 import { EncounterModal } from "../encounter-modal";
-import { EndGameNotice, EventPhase } from "../event-phase";
+import { EndGameWizard } from "../endgame-wizard";
+import { ManualEndGame } from "../endgame-wizard/manual-endgame";
+import { EventPhase } from "../event-phase";
 import { LabPanel } from "../lab-panel";
 import { MainLayout } from "../main-layout";
 import { Nest } from "../nest";
@@ -37,7 +39,7 @@ export const PlayersStage = () => {
         phase === "event-phase" ? (
           <EventPhase />
         ) : phase === "endgame" ? (
-          <EndGameNotice />
+          <EndGameWizard />
         ) : (
           <div className={cls.board}>
             <div className={cls.panels}>
@@ -76,6 +78,7 @@ export const PlayersStage = () => {
           <Controls>
             <Button type="button" disabled={!hasHistory} onClick={undo}>{t("undo")}</Button>
             {phase !== "endgame" && <ContingencyModal key={phase} />}
+            {phase !== "endgame" && <ManualEndGame />}
             {phase === "player-phase" && <EncounterModal />}
             {phase === "player-phase" && <CssPanel />}
             {phase === "player-phase" && <Button type="button" onClick={startEventPhase}>{t("finish_round")}</Button>}

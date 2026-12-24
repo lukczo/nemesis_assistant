@@ -29,6 +29,14 @@ import {
   resolveCssLaunch,
 } from "../engine/css";
 import type { CssPodId, CssState, CssToken } from "../engine/css";
+import {
+  checkPrematureEndGame,
+  computeFinalWinners,
+  evaluateLocationSurvival,
+  getFinalScanQuestion,
+  resolveFinalScan,
+} from "../engine/endgame";
+import type { FinalScanAnswers, FinalScanQuestion, SurvivalResults } from "../engine/endgame";
 import { resolveEncounter } from "../engine/encounter";
 import type { EncounterOptions, EncounterResolution } from "../engine/encounter";
 import {
@@ -54,7 +62,7 @@ import {
   openMainGate,
   startSelfDestruct,
 } from "../engine/timers";
-import type { TimersState, TimeTrackEvent } from "../engine/timers";
+import type { EndGameReason, TimersState, TimeTrackEvent } from "../engine/timers";
 
 type AutomatedEventStep = Extract<EventPhaseStep, "css-launch" | "time-track" | "colony-development">;
 type EventStepResult =
@@ -69,6 +77,23 @@ type EventStepResult =
 
 type GameRound = RoundState & { eventStepResult?: EventStepResult };
 
+type PlayerAnswers<T> = Partial<Record<number, T>>;
+type EndGameWizardState = {
+  step: 1 | 2 | 3;
+  contingencyResults: PlayerAnswers<boolean>;
+  scanAnswers: PlayerAnswers<FinalScanAnswers>;
+  objectiveResults: PlayerAnswers<boolean>;
+  completed: boolean;
+};
+
+const createInitialEndGameWizard = (): EndGameWizardState => ({
+  step: 1,
+  contingencyResults: {},
+  scanAnswers: {},
+  objectiveResults: {},
+  completed: false,
+});
+
 export type GlobalState = {
   language: "polish" | "english";
   gameStage: GameStage;
@@ -81,6 +106,7 @@ export type GlobalState = {
   contingency: ContingencyState;
   lab: LabState;
   round: GameRound;
+  endgame: EndGameWizardState;
 };
 
 const createInitialGameProgress = (playerIds: number[]) => ({
@@ -92,6 +118,7 @@ const createInitialGameProgress = (playerIds: number[]) => ({
   contingency: createInitialContingencyState(playerIds),
   lab: createInitialLabState(),
   round: createInitialRoundState(),
+  endgame: createInitialEndGameWizard(),
 });
 
 const initialState = (): GlobalState => ({
@@ -116,13 +143,22 @@ type LegacySnapshot = Pick<GameSnapshot, "gameStage"> & Partial<ProgressFields> 
 type LegacyGame = LegacySnapshot & Pick<PersistedGame, "language"> & {
   history: LegacySnapshot[];
 };
+type GameBeforeEndGameWizard = Omit<PersistedGame, "endgame" | "history"> & {
+  history: Omit<GameSnapshot, "endgame">[];
+};
+type GameChanges = Partial<Omit<GameSnapshot, "contingency" | "endgame">>;
 type GameStore = PersistedGame & {
-  updateGame: (changes: Partial<Omit<GameSnapshot, "contingency">>) => void;
+  updateGame: (changes: GameChanges) => void;
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
   setPlayerStatus: (playerId: number, status: PlayerStatus) => void;
   takePlanFromNeutralPool: (playerId: number, rng?: () => number) => ContingencyPlanId | undefined;
   revealActivePlan: () => void;
+  endGameManually: (reason: EndGameReason) => void;
+  setContingencyResult: (playerId: number, survived: boolean) => void;
+  answerFinalScan: (playerId: number, question: FinalScanQuestion, answer: boolean) => void;
+  setObjectiveCompleted: (playerId: number, completed: boolean) => void;
+  advanceEndGameWizard: () => void;
   adjustEggsInNest: (delta: number) => void;
   setNestDiscovered: (discovered: boolean) => void;
   researchObject: (playerId: number, objectType: ResearchObjectType) => ReturnType<typeof researchObject>;
@@ -170,6 +206,7 @@ function snapshot(state: GameSnapshot): GameSnapshot {
     contingency: state.contingency,
     lab: state.lab,
     round: state.round,
+    endgame: state.endgame,
   };
 }
 
@@ -194,12 +231,13 @@ function migrateSnapshot(state: LegacySnapshot, defaults: Pick<GameSnapshot, "po
     contingency: defaults.contingency,
     lab: state.lab ?? createInitialLabState(),
     round: state.round ?? createInitialRoundState(),
+    endgame: createInitialEndGameWizard(),
   });
 }
 
 function recordGameChange(
   state: GameStore,
-  changes: Partial<Omit<GameSnapshot, "contingency">>,
+  changes: GameChanges & { endgame?: EndGameWizardState },
   contingency = state.contingency,
 ): Partial<GameStore> {
   const history = [...state.history, snapshot(state)].slice(-30);
@@ -211,7 +249,58 @@ function recordGameChange(
   changes.players?.forEach((player) => {
     if (player?.status === "dead") contingency = returnPlayerPlansToNeutral(contingency, player.id);
   });
+
+  const round = changes.round ?? state.round;
+  if (state.gameStage === "players-stage" && round.phase !== "endgame" &&
+      changes.players && state.players.some((player) => player?.status === "active")) {
+    const timers = changes.timers ?? state.timers;
+    const trigger = checkPrematureEndGame(changes.players, timers);
+    if (trigger.triggered) {
+      return {
+        ...changes,
+        history,
+        contingency,
+        round: finishRound(round, trigger.reason),
+        timers: { ...timers, timeSpace: timers.selfDestruct.status === "inactive" ? 0 : timers.selfDestruct.space },
+        endgame: createInitialEndGameWizard(),
+      };
+    }
+  }
+  if (state.round.phase !== "endgame" && round.phase === "endgame") {
+    return { ...changes, history, contingency, endgame: createInitialEndGameWizard() };
+  }
   return { ...changes, history, contingency };
+}
+
+function finishRound(round: GameRound, reason: EndGameReason): GameRound {
+  return { ...triggerEndGame(round, reason), eventStepResult: undefined };
+}
+
+export function getEndGameSummary(
+  { players, round, endgame, contingency }: Pick<GameSnapshot, "players" | "round" | "endgame" | "contingency">,
+) {
+  const locationSurvivors = round.endGameReason ? evaluateLocationSurvival(players, round.endGameReason) : [];
+  const survivalResults: SurvivalResults = Object.fromEntries(locationSurvivors.map(({ id }) => {
+    const answers = endgame.scanAnswers[id] ?? {};
+    const finalScanResult = getFinalScanQuestion(answers) === null ? resolveFinalScan({
+      hasLarvaOnBoard: answers.hasLarvaOnBoard ?? false,
+      hasInfectedContaminationCard: answers.hasInfectedContaminationCard ?? false,
+      drewAnyContaminationInTop4: answers.drewAnyContaminationInTop4 ?? false,
+    }) : undefined;
+    return [id, {
+      survivedLocation: true,
+      survivedContingency: endgame.contingencyResults[id],
+      finalScanResult,
+      objectiveCompleted: endgame.objectiveResults[id],
+    }];
+  }));
+  const summary = computeFinalWinners(players, survivalResults);
+  const canAdvance = round.phase === "endgame" && !endgame.completed && {
+    1: contingency.activePlanRevealed && locationSurvivors.every(({ id }) => endgame.contingencyResults[id] !== undefined),
+    2: summary.players.every((player) => !player.survivedContingency || player.finalScanResult !== null),
+    3: true,
+  }[endgame.step];
+  return { ...summary, canAdvance };
 }
 
 function getColony(state: GameSnapshot): ColonyState {
@@ -272,7 +361,7 @@ function applyEventStep(
   if (step === "time-track") {
     const { nextTimers, nextPower, events } = advanceTimeTrack(state.timers, state.power);
     const endGame = events.find((event) => event.type === "end_game");
-    const round = endGame?.type === "end_game" ? triggerEndGame(state.round, endGame.endGameReason) : nextRound;
+    const round = endGame?.type === "end_game" ? finishRound(state.round, endGame.endGameReason) : nextRound;
     state.updateGame({
       round: {
         ...round,
@@ -331,7 +420,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     const index = state.players.findIndex((player) => player?.id === playerId);
     const player = state.players[index];
-    if (!player || player.status === status) return;
+    if (!player || player.status === status || state.round.phase === "endgame") return;
 
     const players: [...PlayersSelection] = [...state.players];
     players[index] = { ...player, status };
@@ -355,6 +444,58 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
 
     const contingency = revealActivePlan(state.contingency);
     if (contingency !== state.contingency) set(recordGameChange(state, {}, contingency));
+  },
+  endGameManually: (reason) => {
+    const state = get();
+    if (state.gameStage !== "players-stage" || state.round.phase === "endgame") return;
+    state.updateGame({ round: finishRound(state.round, reason) });
+  },
+  setContingencyResult: (playerId, survived) => {
+    const state = get();
+    const { endgame, round, contingency } = state;
+    if (round.phase !== "endgame" || endgame.step !== 1 || !contingency.activePlanRevealed ||
+        endgame.contingencyResults[playerId] === survived ||
+        !getEndGameSummary(state).players.some((player) => player.playerId === playerId && player.survivedLocation)) return;
+
+    set(recordGameChange(state, { endgame: {
+      ...endgame,
+      contingencyResults: { ...endgame.contingencyResults, [playerId]: survived },
+    } }));
+  },
+  answerFinalScan: (playerId, question, answer) => {
+    const state = get();
+    const { endgame } = state;
+    const answers = endgame.scanAnswers[playerId] ?? {};
+    if (state.round.phase !== "endgame" || endgame.step !== 2 ||
+        getFinalScanQuestion(answers) !== question || endgame.contingencyResults[playerId] !== true) return;
+
+    set(recordGameChange(state, { endgame: {
+      ...endgame,
+      scanAnswers: { ...endgame.scanAnswers, [playerId]: { ...answers, [question]: answer } },
+    } }));
+  },
+  setObjectiveCompleted: (playerId, completed) => {
+    const state = get();
+    const { endgame } = state;
+    if (state.round.phase !== "endgame" || endgame.step !== 3 || endgame.completed ||
+        (endgame.objectiveResults[playerId] ?? false) === completed ||
+        !getEndGameSummary(state).players.some((player) => player.playerId === playerId && player.finalScanResult === "survived")) return;
+
+    set(recordGameChange(state, { endgame: {
+      ...endgame,
+      objectiveResults: { ...endgame.objectiveResults, [playerId]: completed },
+    } }));
+  },
+  advanceEndGameWizard: () => {
+    const state = get();
+    if (!getEndGameSummary(state).canAdvance) return;
+    const { endgame } = state;
+    const next = {
+      1: { ...endgame, step: 2 },
+      2: { ...endgame, step: 3 },
+      3: { ...endgame, completed: true },
+    } as const;
+    set(recordGameChange(state, { endgame: next[endgame.step] }));
   },
   adjustEggsInNest: (delta) => {
     const state = get();
@@ -510,8 +651,16 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 8,
-  migrate: (persisted) => {
+  version: 9,
+  migrate: (persisted, version) => {
+    if (version === 8) {
+      const state = persisted as GameBeforeEndGameWizard;
+      return {
+        ...state,
+        endgame: createInitialEndGameWizard(),
+        history: state.history.map((previous) => ({ ...previous, endgame: createInitialEndGameWizard() })),
+      };
+    }
     const state = persisted as LegacyGame;
     const power = state.power ?? createInitialPowerState();
     const css = state.css ?? createInitialCssState();
@@ -531,7 +680,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
 }));
 
 // Adapter keeps the existing screens' field-based interface during migration.
-export function useGlobalState<K extends Exclude<keyof GlobalState, "contingency">>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
+export function useGlobalState<K extends Exclude<keyof GlobalState, "contingency" | "endgame">>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
   const value = useGameStore((state) => state[key]);
   const updateGame = useGameStore((state) => state.updateGame);
   const setLanguage = useGameStore((state) => state.setLanguage);
