@@ -9,6 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,woff,woff2,json}", "**/*.webp"],
+      },
       manifest: {
         name: "Nemesis Assistant",
         short_name: "Nemesis Assistant",

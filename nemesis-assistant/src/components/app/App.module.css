@@ -1,0 +1,10 @@
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.content {
+  min-width: 0;
+  overflow: auto;
+}

@@ -15,7 +15,6 @@ import cls from "./index.module.css";
 
 const StartPage = () => {
   const [, setGameStage] = useGlobalState("gameStage");
-  const [language, setLanguage] = useGlobalState("language");
 
   const { t } = useTranslation();
   return (
@@ -24,15 +23,6 @@ const StartPage = () => {
         <CircleButton onClick={() => setGameStage("setup01")}>
           {t("play")}
         </CircleButton>
-      }
-      bottom={
-        <Button
-          onClick={() =>
-            setLanguage(language === "english" ? "polish" : "english")
-          }
-        >
-          {t("change_language")}
-        </Button>
       }
     />
   );

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { GameStage, NightStalker } from "../shared-types";
 import {
   addSurpriseValues,
@@ -63,6 +63,7 @@ import {
   startSelfDestruct,
 } from "../engine/timers";
 import type { EndGameReason, TimersState, TimeTrackEvent } from "../engine/timers";
+import { playAlarm, playClick, playCssLaunch, playEncounter, playPowerDrop, setSoundEnabled } from "../utils/sound";
 
 type AutomatedEventStep = Extract<EventPhaseStep, "css-launch" | "time-track" | "colony-development">;
 type EventStepResult =
@@ -94,8 +95,13 @@ const createInitialEndGameWizard = (): EndGameWizardState => ({
   completed: false,
 });
 
-export type GlobalState = {
+type GamePreferences = {
   language: "polish" | "english";
+  soundEnabled: boolean;
+  keepScreenAwake: boolean;
+};
+
+export type GlobalState = GamePreferences & {
   gameStage: GameStage;
   players: PlayersSelection;
   bag: BagToken[];
@@ -121,14 +127,19 @@ const createInitialGameProgress = (playerIds: number[]) => ({
   endgame: createInitialEndGameWizard(),
 });
 
-const initialState = (): GlobalState => ({
+const defaultPreferences: GamePreferences = {
   language: "polish",
+  soundEnabled: true,
+  keepScreenAwake: true,
+};
+
+const initialState = (): GameSnapshot => ({
   gameStage: "start",
   players: [undefined, undefined, undefined, undefined, undefined],
   ...createInitialGameProgress([]),
 });
 
-export type GameSnapshot = Omit<GlobalState, "language">;
+export type GameSnapshot = Omit<GlobalState, keyof GamePreferences>;
 type PersistedGame = GlobalState & {
   history: GameSnapshot[];
 };
@@ -136,14 +147,14 @@ type ProgressFields = Pick<GameSnapshot, "power" | "timers" | "css" | "lab" | "r
 type LegacyPlayer = Omit<Player, "knowledgeTokenActive" | "status"> &
   Partial<Pick<Player, "knowledgeTokenActive" | "status">>;
 type LegacySnapshot = Pick<GameSnapshot, "gameStage"> & Partial<ProgressFields> & {
-  players: readonly (LegacyPlayer | null)[];
+  players: readonly (LegacyPlayer | null | undefined)[];
   bag: (BagToken | BagTokenKind | null)[];
   unleashedStalkers: (NightStalker | null)[];
 };
 type LegacyGame = LegacySnapshot & Pick<PersistedGame, "language"> & {
   history: LegacySnapshot[];
 };
-type GameBeforeEndGameWizard = Omit<PersistedGame, "endgame" | "history"> & {
+type GameBeforeEndGameWizard = Omit<PersistedGame, "endgame" | "history" | "soundEnabled" | "keepScreenAwake"> & {
   history: Omit<GameSnapshot, "endgame">[];
 };
 type GameChanges = Partial<Omit<GameSnapshot, "contingency" | "endgame">>;
@@ -185,6 +196,8 @@ type GameStore = PersistedGame & {
   activateAlarmProcedure: () => void;
   openMainGate: () => void;
   setLanguage: (language: GlobalState["language"]) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setKeepScreenAwake: (enabled: boolean) => void;
   undo: () => void;
   canUndo: () => boolean;
   resetGame: () => void;
@@ -355,6 +368,8 @@ function applyEventStep(
         }),
       },
     });
+    if (triggeredToken.effect === "no_launch") playClick();
+    else playCssLaunch();
     return;
   }
 
@@ -377,6 +392,11 @@ function applyEventStep(
       timers: nextTimers,
       power: nextPower,
     });
+    const powerDropped = events.some(({ type }) => type === "power_drop");
+    const selfDestructTurnedRed = events.some(({ type }) => type === "self_destruct_red");
+    if (powerDropped) playPowerDrop();
+    if (selfDestructTurnedRed) playAlarm();
+    if (!powerDropped && !selfDestructTurnedRed) playClick();
     return;
   }
 
@@ -399,13 +419,19 @@ function applyEventStep(
     unleashedStalkers: result.nextState.unleashed,
     lab: queen?.nextLab ?? state.lab,
   });
+  playClick();
   return result;
 }
 
 export const useGameStore = create<GameStore>()(persist((set, get) => ({
+  ...defaultPreferences,
   ...initialState(),
   history: [],
-  updateGame: (changes) => set((state) => recordGameChange(state, changes)),
+  updateGame: (changes) => {
+    const state = get();
+    set(recordGameChange(state, changes));
+    if (changes.gameStage && changes.gameStage !== state.gameStage) playClick();
+  },
   upsertPlayer: (slotIndex, data) => {
     const state = get();
     const players = upsertPlayer(state.players, slotIndex, data);
@@ -526,12 +552,14 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     const result = drawForEncounter(getColony(state), rng);
     updateColony(state, result.nextState);
+    if (result.drawnToken) playEncounter();
     return { ...result, drawnToken: result.drawnToken && getTokenKind(result.drawnToken) };
   },
   triggerEncounter: (options, rng) => {
     const state = get();
     const result = resolveEncounter(getColony(state), options, rng);
     updateColony(state, result.nextState);
+    if (result.type !== "empty") playEncounter();
     return result;
   },
   replenishAfterLastBlank: () => {
@@ -563,7 +591,9 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   startEventPhase: () => {
     const state = get();
     const round = startEventPhase(state.round);
-    if (round !== state.round) state.updateGame({ round });
+    if (round === state.round) return;
+    state.updateGame({ round });
+    playClick();
   },
   nextEventStep: (rng) => {
     const state = get();
@@ -575,6 +605,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       return applyEventStep(state, round.eventStep, nextRound, rng);
     }
     state.updateGame({ round: { ...nextRound, lastStepSummary: [] } });
+    playClick();
   },
   resolveEventStep: (step, rng) => {
     const state = get();
@@ -594,6 +625,8 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       lab: nextLab,
       round: { ...round, eventStepResult: { ...result, queenOutcome: outcome } },
     });
+    if (outcome === "encounter") playEncounter();
+    else playClick();
   },
   continueEventStep: (step) => {
     const state = get();
@@ -628,7 +661,10 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
   startSelfDestruct: () => {
     const state = get();
-    updateTimers(state, startSelfDestruct(state.timers));
+    const timers = startSelfDestruct(state.timers);
+    if (timers === state.timers) return;
+    updateTimers(state, timers);
+    playAlarm();
   },
   abortSelfDestruct: () => {
     const state = get();
@@ -637,25 +673,38 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   activateAlarmProcedure: () => {
     const state = get();
     updateTimers(state, activateAlarmProcedure(state.timers));
+    playAlarm();
   },
   openMainGate: () => {
     const state = get();
     updateTimers(state, openMainGate(state.timers));
   },
   setLanguage: (language) => set({ language }),
-  undo: () => set((state) => {
+  setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+  setKeepScreenAwake: (keepScreenAwake) => set({ keepScreenAwake }),
+  undo: () => {
+    const state = get();
     const previous = state.history[state.history.length - 1];
-    return previous ? { ...previous, history: state.history.slice(0, -1) } : state;
-  }),
+    if (!previous) return;
+    set({ ...previous, history: state.history.slice(0, -1) });
+    playClick();
+  },
   canUndo: () => get().history.length > 0,
-  resetGame: () => set((state) => ({ ...initialState(), language: state.language, history: [] })),
+  resetGame: () => set({ ...initialState(), history: [] }),
 }), {
   name: "nemesis-lockdown-assistant:v1",
   version: 9,
+  storage: createJSONStorage(() => window.localStorage, {
+    // JSON encodes empty array slots as null, including in Undo snapshots.
+    reviver: (key, value: unknown) => key === "players" && Array.isArray(value)
+      ? value.map((player) => player ?? undefined)
+      : value,
+  }),
   migrate: (persisted, version) => {
     if (version === 8) {
       const state = persisted as GameBeforeEndGameWizard;
       return {
+        ...defaultPreferences,
         ...state,
         endgame: createInitialEndGameWizard(),
         history: state.history.map((previous) => ({ ...previous, endgame: createInitialEndGameWizard() })),
@@ -672,6 +721,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       contingency: previous.gameStage === "players-stage" ? dealt : setup,
     });
     return {
+      ...defaultPreferences,
       ...migrate(state),
       language: state.language,
       history: state.history.map(migrate),
@@ -679,8 +729,13 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
 }));
 
+setSoundEnabled(useGameStore.getState().soundEnabled);
+useGameStore.subscribe((state, previous) => {
+  if (state.soundEnabled !== previous.soundEnabled) setSoundEnabled(state.soundEnabled);
+});
+
 // Adapter keeps the existing screens' field-based interface during migration.
-export function useGlobalState<K extends Exclude<keyof GlobalState, "contingency" | "endgame">>(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
+export function useGlobalState<K extends keyof GameChanges | "language">(key: K): [GlobalState[K], (value: GlobalState[K]) => void] {
   const value = useGameStore((state) => state[key]);
   const updateGame = useGameStore((state) => state.updateGame);
   const setLanguage = useGameStore((state) => state.setLanguage);

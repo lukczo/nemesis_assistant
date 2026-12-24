@@ -3,6 +3,17 @@
   "translated_paragraph": "Przetlumaczymy ten paragraf - jak to bedzie po angielsku?",
   "test_page": "To strona testowa",
   "change_language": "Zmień język",
+  "quickSettings": {
+    "sound": "Dźwięk",
+    "screen": "Ekran",
+    "keepScreenAwake": "Ekran zawsze włączony",
+    "wakeStatus": {
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "off": "Wył.",
+      "unsupported": "Niedostępny"
+    }
+  },
   "play": "Zagraj",
   "home": "Strona startowa",
   "next": "Dalej",

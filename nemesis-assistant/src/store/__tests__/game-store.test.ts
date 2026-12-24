@@ -24,6 +24,8 @@ describe("game store", () => {
   beforeEach(() => {
     useGameStore.getState().resetGame();
     useGameStore.getState().setLanguage("polish");
+    useGameStore.getState().setSoundEnabled(true);
+    useGameStore.getState().setKeepScreenAwake(true);
     data.clear();
   });
 
@@ -47,6 +49,24 @@ describe("game store", () => {
     useGameStore.getState().undo();
     expect(useGameStore.getState().gameStage).toBe("start");
     expect(useGameStore.getState().bag).toHaveLength(10);
+  });
+
+  it("restores empty player slots in a saved game and after Undo", async () => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(1, { name: "Ada", character: "hacker" });
+    game.upsertPlayer(3, { name: "Ola", character: "rabbit" });
+    game.updateGame({ gameStage: "players-stage" });
+    const { players } = useGameStore.getState();
+    game.adjustPlayerKnowledge(3, 1);
+
+    await useGameStore.persist.rehydrate();
+
+    expect(useGameStore.getState().players).toStrictEqual([
+      undefined, players[1], undefined, { ...players[3], knowledge: 4 }, undefined,
+    ]);
+    game.undo();
+    expect(useGameStore.getState().players).toStrictEqual(players);
   });
 
   it("adds the knowledge token flag to existing saved players and undo snapshots", async () => {
@@ -424,10 +444,12 @@ describe("game store", () => {
       round: { phase: "endgame" },
       endgame: { step: 1, completed: false },
     });
+    expect(useGameStore.getState().players.slice(1)).toStrictEqual(Array(4).fill(undefined));
     game.undo();
     expect(useGameStore.getState().contingency).toEqual({ ...expected, activePlanRevealed: false });
     game.undo();
     expect(useGameStore.getState()).toMatchObject({ round: { phase: "player-phase" }, endgame: { step: 1 } });
+    expect(useGameStore.getState().players.slice(1)).toStrictEqual(Array(4).fill(undefined));
   });
 
   it("enters endgame when the final active player evacuates in the CSS launch step", () => {
@@ -893,6 +915,52 @@ describe("game store", () => {
     expect(useGameStore.getState().gameStage).toBe("start");
     expect(useGameStore.getState().language).toBe("english");
     expect(useGameStore.getState().canUndo()).toBe(false);
+  });
+
+  it("persists both table preferences outside Undo history", async () => {
+    const { updateGame, setSoundEnabled, setKeepScreenAwake, undo, resetGame } = useGameStore.getState();
+    updateGame({ gameStage: "setup01" });
+    const { history } = useGameStore.getState();
+
+    setSoundEnabled(false);
+    setKeepScreenAwake(false);
+    expect(useGameStore.getState().history).toBe(history);
+    expect(history[0]).not.toHaveProperty("soundEnabled");
+    expect(history[0]).not.toHaveProperty("keepScreenAwake");
+
+    const storageKey = "nemesis-lockdown-assistant:v1";
+    const saved = data.get(storageKey) ?? "";
+    setSoundEnabled(true);
+    setKeepScreenAwake(true);
+    data.set(storageKey, saved);
+    await useGameStore.persist.rehydrate();
+
+    undo();
+    expect(useGameStore.getState()).toMatchObject({
+      gameStage: "start",
+      history: [],
+      soundEnabled: false,
+      keepScreenAwake: false,
+    });
+    resetGame();
+    expect(useGameStore.getState()).toMatchObject({ soundEnabled: false, keepScreenAwake: false });
+  });
+
+  it("enables both table preferences for a saved game from before quick settings", async () => {
+    const storageKey = "nemesis-lockdown-assistant:v1";
+    useGameStore.getState().updateGame({ gameStage: "setup01" });
+    const saved = JSON.parse(data.get(storageKey) ?? "null");
+    delete saved.state.soundEnabled;
+    delete saved.state.keepScreenAwake;
+    data.set(storageKey, JSON.stringify(saved));
+
+    await useGameStore.persist.rehydrate();
+
+    expect(useGameStore.getState()).toMatchObject({
+      gameStage: "setup01",
+      soundEnabled: true,
+      keepScreenAwake: true,
+    });
   });
 
   it("keeps only the last 30 snapshots", () => {

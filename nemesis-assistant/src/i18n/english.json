@@ -3,6 +3,17 @@
   "translated_paragraph": "We are going to translate this paragraph - how will it be in Polish?",
   "test_page": "this is a test page",
   "change_language": "Change language",
+  "quickSettings": {
+    "sound": "Sound",
+    "screen": "Screen",
+    "keepScreenAwake": "Keep screen awake",
+    "wakeStatus": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "off": "Off",
+      "unsupported": "Unavailable"
+    }
+  },
   "play": "Play",
   "home": "Home",
   "next": "Next",

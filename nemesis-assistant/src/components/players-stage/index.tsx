@@ -22,8 +22,6 @@ export const PlayersStage = () => {
   const { t } = useTranslation();
   const phase = useGameStore((state) => state.round.phase);
   const startEventPhase = useGameStore((state) => state.startEventPhase);
-  const undo = useGameStore((state) => state.undo);
-  const hasHistory = useGameStore((state) => state.history.length > 0);
 
   const title = {
     "player-phase": "players_stage.title",
@@ -76,7 +74,6 @@ export const PlayersStage = () => {
       bottom={
         <div className={cls.controls}>
           <Controls>
-            <Button type="button" disabled={!hasHistory} onClick={undo}>{t("undo")}</Button>
             {phase !== "endgame" && <ContingencyModal key={phase} />}
             {phase !== "endgame" && <ManualEndGame />}
             {phase === "player-phase" && <EncounterModal />}
