@@ -1,6 +1,8 @@
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useTranslation } from "react-i18next";
+import { useState } from "react";
+import { MARS_SURFACE_DIE_FACES, rollMarsSurfaceDie } from "../../engine/game-mode";
 import { useGameStore } from "../../store/game-store";
 import { Button } from "../button";
 import { Controls } from "../controls";
@@ -18,9 +20,29 @@ import { PowerPanel } from "../power-panel";
 import { TimeTrack } from "../time-track";
 import cls from "./index.module.css";
 
+const MarsSurfacePanel = () => {
+  const { t } = useTranslation();
+  const [roll, setRoll] = useState<number>();
+  const face = roll === undefined ? undefined : MARS_SURFACE_DIE_FACES[roll - 1];
+
+  return (
+    <div className={cls.marsSurface}>
+      <ul>
+        <li>{t("marsSurface.crossroads")}</li>
+        <li>{t("marsSurface.areas")}</li>
+      </ul>
+      <Button type="button" onClick={() => setRoll(rollMarsSurfaceDie())}>{t("marsSurface.roll")}</Button>
+      <output>{face !== undefined && t("marsSurface.result", {
+        face: typeof face === "number" ? face : t(`marsSurface.faces.${face}`),
+      })}</output>
+    </div>
+  );
+};
+
 export const PlayersStage = () => {
   const { t } = useTranslation();
   const phase = useGameStore((state) => state.round.phase);
+  const boardSide = useGameStore((state) => state.gameMode.boardSide);
   const startEventPhase = useGameStore((state) => state.startEventPhase);
 
   const title = {
@@ -55,18 +77,26 @@ export const PlayersStage = () => {
                 item: t("players_stage.carouselItem"),
               }}
             >
-              <section className={cls.tile}>
-                <h2>{t("players_stage.players")}</h2>
-                <Dashboard />
-              </section>
-              <section className={cls.tile}>
-                <h2>{t("rooms.nest.name")}</h2>
-                <Nest />
-              </section>
-              <section className={cls.tile}>
-                <h2>{t("rooms.laboratory.name")}</h2>
-                <LabPanel />
-              </section>
+              {[
+                <section className={cls.tile} key="players">
+                  <h2>{t("players_stage.players")}</h2>
+                  <Dashboard />
+                </section>,
+                <section className={cls.tile} key="nest">
+                  <h2>{t("rooms.nest.name")}</h2>
+                  <Nest />
+                </section>,
+                <section className={cls.tile} key="laboratory">
+                  <h2>{t("rooms.laboratory.name")}</h2>
+                  <LabPanel />
+                </section>,
+                ...(boardSide === "mars-surface" ? [
+                  <section className={cls.tile} key="mars-surface">
+                    <h2>{t("marsSurface.title")}</h2>
+                    <MarsSurfacePanel />
+                  </section>,
+                ] : []),
+              ]}
             </Carousel>
           </div>
         )

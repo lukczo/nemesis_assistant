@@ -18,26 +18,72 @@
   "home": "Home",
   "next": "Next",
   "back": "Back",
+  "setupFlow": {
+    "title": "Game setup steps",
+    "board": "Board",
+    "preparation": "Player preparation",
+    "players": "Players",
+    "checklist": "Setup checklist",
+    "checklistProgress": "Ready: {{checked}} of {{total}}",
+    "preparePlayers": "Prepare players",
+    "enterPlayers": "Add players",
+    "startGame": "Start game"
+  },
+  "gameMode": {
+    "title": "Game variants",
+    "cooperative": "Fully cooperative",
+    "alienRace": "Alien race",
+    "nightstalkers": "Night Stalkers",
+    "intruders": "Intruders",
+    "adultIntruder": "Adult Intruder",
+    "boardSide": "Board side",
+    "standard": "Standard facility",
+    "coopObjectives": "Draw one face-up Solo / Coop Objective per player.",
+    "coopContingencies": "The app will set a secret Active Contingency and reveal one Neutral Pool token to everyone.",
+    "intruderWeaknessSetup": "Use the Intruder Laboratory. Remove Vulnerability to Fire and Susceptibility to Phosphates before dealing three face-down Weaknesses."
+  },
+  "autoDoc": {
+    "title": "AutoDoc",
+    "conditions": "Select characters whose Corpse tokens are in the Emergency Room. The room must be free of Malfunction markers and Intruders.",
+    "healing": "At the start of the round, place the revived figures in the Emergency Room, remove all their Light Wounds and dress all their Serious Wounds."
+  },
+  "marsSurface": {
+    "title": "Mars Surface",
+    "setupBoard": "Place the board Mars Surface side up.",
+    "crossroads": "Crossroads cannot hold Fire or Malfunction markers. Paths have no numbers or Noise markers. Every Crossroads connects to all Areas. A numbered Noise result places a marker in the matching Area.",
+    "areas": "Areas work like Technical Corridors and each connects to one Building. Area 3 connects to no Building. Effects that explicitly name Technical Corridors do not apply to Areas.",
+    "roll": "Roll the Mars Surface die (d12)",
+    "result": "Result: {{face}}",
+    "faces": {
+      "silence": "Silence",
+      "danger": "Danger",
+      "surface": "Draw a Mars Surface card"
+    }
+  },
   "setup_map": {
-    "step1": "Board on the table.",
-    "step2": "Room tiles on the board.",
-    "step3": "Exploration tokens on the tiles.",
-    "step4": "Main gate, rover, and elevator tokens on the board.",
-    "step5": "Power sources on the board and elevator token.",
+    "title": "Set up the board",
+    "step1": "Place the board on the table.",
+    "step2": "Lay out the room tiles on the board.",
+    "step3": "Place exploration tokens on the tiles.",
+    "step4": "Place the main gate, rover, and elevator tokens on the board.",
+    "step5": "Place the power tokens on the board and the elevator token.",
     "step6": "The app will place face-down CSS tokens on its time track."
   },
   "setup_players": {
-    "title": "SETUP02",
+    "title": "Prepare the players",
     "step1": "Deal 2 objectives to each player.",
     "step2": "Distribute hidden emergency plan tokens to the players.",
     "step3": "Place the mandatory emergency plan token.",
     "step4": "Pick characters."
   },
   "add_players": {
-    "title": "Players",
+    "title": "Add players and characters",
+    "add_player": "Add a player",
+    "slot": "Player {{number}}",
     "choose_character": "Choose a character",
     "remove_player": "Remove player",
-    "starting_conditions": "Starting room — {{room}}. Starting knowledge — {{knowledge}}.",
+    "starting_room": "Starting room",
+    "starting_knowledge": "Starting knowledge",
     "starting_rooms": {
       "isolation": "Isolation Room",
       "storage": "Storage"
@@ -176,6 +222,7 @@
     "attacks": {
       "target": "Target the character in the Stalker's room with the fewest Action cards in hand. Break ties in player order.",
       "card": "Draw an Attack card and resolve it if its symbol matches the attacking Stalker.",
+      "intruderCard": "Draw an Intruder Attack card and resolve it if its symbol matches the attacking Intruder.",
       "darkness": "In darkness, also resolve the effect in the In Darkness box.",
       "helper": "Attack Target Helper",
       "candidates": "Enter Action card counts for players in the Stalker's room. Leave the other fields blank. The app uses player slot order around the table.",
@@ -183,6 +230,12 @@
       "chooseFirstPlayer": "Select a player",
       "outsideRoom": "Outside the room",
       "selected": "The Stalker attacks {{player}} (cards in hand: {{cards}})."
+    },
+    "intruders": {
+      "alien-attacks": "Intruder Attacks",
+      "colony-development": "Intruder Colony",
+      "larva": "The Larva token was removed and an Adult Intruder token was added to the bag.",
+      "blank": "The blank token returned to the bag. An Adult Intruder token was added."
     },
     "fireReminder": "Deal 1 damage to each Night Stalker in a room with a Fire marker.",
     "card": {
@@ -328,6 +381,8 @@
     "secretUntilEnd": "Secret until the end of the game",
     "revealActive": "Reveal the Active Contingency",
     "neutralPool": "Neutral Pool",
+    "publicPlans": "Revealed Neutral Pool tokens",
+    "revealNeutral": "Reveal a Neutral Pool token (Alert Room)",
     "tokenCount_one": "{{count}} token",
     "tokenCount_other": "{{count}} tokens",
     "viewer": "Player taking the action",
@@ -387,6 +442,10 @@
     "resolve": "Resolve Encounter",
     "removeNoise": "Remove Noise markers from all Corridors connected to the room, including Technical Corridors if there is an entrance.",
     "placeStalker": "Place the Stalker miniature in the Encounter room.",
+    "drawIntruder": "Draw Intruder",
+    "placeIntruder": "Place the Intruder miniature in the Encounter room.",
+    "intruderAttackCard": "Draw an Intruder Attack card for the character who triggered the Encounter. Resolve the effect if the symbol matches the Intruder.",
+    "intruderAdultAdded": "An Adult Intruder token was added to the bag.",
     "upperValue": "Light. Use the upper number on the token.",
     "lowerValue": "Darkness. Use the lower number on the token.",
     "comparison": "Cards in hand ({{cards}}) · token threshold ({{threshold}})",
@@ -401,6 +460,7 @@
     "bag_count": "Tokens in the bag: {{count}} (blanks: {{blankCount}})",
     "on_board": "On the board (Unleashed)",
     "empty_board": "There are no Night Stalkers on the board.",
+    "emptyIntruderBoard": "There are no Intruders on the board.",
     "empty_bag": "The bag is empty.",
     "drawn": "Drawn:",
     "blank": "You drew a blank token. No Night Stalker appears.",

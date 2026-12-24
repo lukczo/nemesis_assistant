@@ -1,4 +1,6 @@
 import type { NightStalker } from "../shared-types";
+import { DEFAULT_GAME_MODE } from "./game-mode";
+import type { GameModeConfig } from "./game-mode";
 
 export type BagTokenKind = NightStalker | "blank";
 export type StalkerToken = Readonly<{
@@ -6,7 +8,9 @@ export type StalkerToken = Readonly<{
   surpriseLight: number;
   surpriseDark: number;
 }>;
-export type BagToken = StalkerToken | "blank";
+type IntruderToken = Readonly<{ kind: NightStalker; surprise: number }>;
+export type AlienToken = StalkerToken | IntruderToken;
+export type BagToken = AlienToken | "blank";
 
 // Provisional [light, dark] values. Verify the pairs and their distribution
 // against the physical Nemesis: Lockdown tokens.
@@ -17,6 +21,15 @@ export const SURPRISE_VALUES = {
   breeder: [[4, 5], [4, 6]],
   queen: [[5, 6]],
 } as const satisfies Record<NightStalker, readonly (readonly [number, number])[]>;
+
+// Physical token counts: https://github.com/metapone/Nemesis-Data#27-intruder-tokens
+const INTRUDER_SURPRISE_VALUES = {
+  larva: [1, 1, 1, 1, 1, 1, 1, 1],
+  creeper: [1, 1, 1],
+  adult: [2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4],
+  breeder: [3, 4],
+  queen: [4],
+} as const satisfies Record<NightStalker, readonly number[]>;
 
 const ADULT_TOKEN_COUNT = 12; // Lockdown rulebook p. 4.
 
@@ -59,14 +72,33 @@ export function addSurpriseValues(bag: readonly (BagTokenKind | BagToken | null)
   });
 }
 
-export function createInitialBag(playerCount: number): BagToken[] {
-  return addSurpriseValues([
+export function createInitialBag(
+  playerCount: number,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+  rng: () => number = Math.random,
+): BagToken[] {
+  const kinds: BagTokenKind[] = [
     "blank",
     "larva", "larva", "larva", "larva",
     "creeper",
     "queen",
     ...Array.from({ length: 3 + playerCount }, () => "adult" as const),
-  ]);
+  ];
+  if (alienRace === "nightstalkers") return addSurpriseValues(kinds);
+
+  const supply = {
+    larva: [...INTRUDER_SURPRISE_VALUES.larva],
+    creeper: [...INTRUDER_SURPRISE_VALUES.creeper],
+    adult: [...INTRUDER_SURPRISE_VALUES.adult],
+    breeder: [...INTRUDER_SURPRISE_VALUES.breeder],
+    queen: [...INTRUDER_SURPRISE_VALUES.queen],
+  };
+  return kinds.map((kind) => {
+    if (kind === "blank") return kind;
+    const values: number[] = supply[kind];
+    const [surprise] = values.splice(Math.floor(rng() * values.length), 1);
+    return { kind, surprise };
+  });
 }
 
 function withoutTokenAt<T>(tokens: T[], index: number): T[] {
@@ -94,13 +126,21 @@ export function drawForEncounter(state: ColonyState, rng: () => number = Math.ra
   };
 }
 
-export function replenishAfterLastBlank(state: ColonyState, rng: () => number = Math.random): ColonyState {
+export function replenishAfterLastBlank(
+  state: ColonyState,
+  rng: () => number = Math.random,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+): ColonyState {
   if (state.bag.length !== 1 || state.bag[0] !== "blank") return state;
   if (state.unleashed.filter((kind) => kind === "adult").length >= ADULT_TOKEN_COUNT) return state;
-  return addTokenToBag(state, "adult", rng);
+  return addTokenToBag(state, "adult", rng, alienRace);
 }
 
-export function developColony(state: ColonyState, rng: () => number = Math.random): ColonyDevelopmentResult {
+export function developColony(
+  state: ColonyState,
+  rng: () => number = Math.random,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+): ColonyDevelopmentResult {
   if (state.bag.length === 0) {
     return { nextState: state, drawnToken: undefined, effect: "none" };
   }
@@ -112,11 +152,11 @@ export function developColony(state: ColonyState, rng: () => number = Math.rando
     case "larva":
     case "creeper": {
       const addedKind = drawnToken === "larva" ? "adult" : "breeder";
-      const nextState = addTokenToBag({ ...state, bag: withoutTokenAt(state.bag, index) }, addedKind, rng);
+      const nextState = addTokenToBag({ ...state, bag: withoutTokenAt(state.bag, index) }, addedKind, rng, alienRace);
       return { nextState, drawnToken, effect: "none" };
     }
     case "blank":
-      return { nextState: addTokenToBag(state, "adult", rng), drawnToken, effect: "none" };
+      return { nextState: addTokenToBag(state, "adult", rng, alienRace), drawnToken, effect: "none" };
     case "adult":
     case "breeder":
       return { nextState: state, drawnToken, effect: "roll-noise" };
@@ -125,14 +165,30 @@ export function developColony(state: ColonyState, rng: () => number = Math.rando
   }
 }
 
-export function addTokenToBag(state: ColonyState, kind: BagTokenKind, rng: () => number = Math.random): ColonyState {
-  const token = kind === "blank" ? kind : stalkerToken(kind, Math.floor(rng() * SURPRISE_VALUES[kind].length));
+export function addTokenToBag(
+  state: ColonyState,
+  kind: BagTokenKind,
+  rng: () => number = Math.random,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+): ColonyState {
+  if (kind === "blank") return { ...state, bag: [...state.bag, kind] };
+  if (alienRace === "intruders") {
+    const values = INTRUDER_SURPRISE_VALUES[kind];
+    const surprise = values[Math.floor(rng() * values.length)];
+    return { ...state, bag: [...state.bag, { kind, surprise }] };
+  }
+  const token = stalkerToken(kind, Math.floor(rng() * SURPRISE_VALUES[kind].length));
   return { ...state, bag: [...state.bag, token] };
 }
 
-export function returnUnleashedToBag(state: ColonyState, stalker: NightStalker, rng: () => number = Math.random): ColonyState {
+export function returnUnleashedToBag(
+  state: ColonyState,
+  stalker: NightStalker,
+  rng: () => number = Math.random,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+): ColonyState {
   const nextState = removeUnleashed(state, stalker);
-  return nextState === state ? state : addTokenToBag(nextState, stalker, rng);
+  return nextState === state ? state : addTokenToBag(nextState, stalker, rng, alienRace);
 }
 
 export function removeUnleashed(state: ColonyState, stalker: NightStalker): ColonyState {

@@ -1,20 +1,7 @@
 import { useGameStore } from "../../store/game-store";
 import cls from "./index.module.css";
 import { useTranslation } from "react-i18next";
-import { CharacterClasses } from "../../engine/players";
-import janitorImg from "../../assets/characters/Janitor.webp";
-import sentinelImg from "../../assets/characters/Sentinel.webp";
-import survivorImg from "../../assets/characters/Survivor.webp";
-import xenobiologistImg from "../../assets/characters/Xenobiologist.webp";
-import labRatImg from "../../assets/characters/Lab-Rat.webp";
-
-const CHARACTER_IMAGES: Partial<Record<CharacterClasses, string>> = {
-  cleaner: janitorImg,
-  watchman: sentinelImg,
-  survivor: survivorImg,
-  astrobiologist: xenobiologistImg,
-  rabbit: labRatImg,
-};
+import { CHARACTER_IMAGES } from "../character-artwork";
 
 export const Dashboard = () => {
   const players = useGameStore((state) => state.players);

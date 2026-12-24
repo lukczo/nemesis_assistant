@@ -229,3 +229,9 @@
   font-size: var(--font-size-s);
   font-weight: 700;
 }
+
+.addActions[data-intruders="true"] button,
+.boardActions[data-intruders="true"] li {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0.75rem;
+}

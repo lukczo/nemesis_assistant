@@ -14,6 +14,7 @@ export const EventPhase = () => {
   const timeSpace = useGameStore((state) => state.timers.timeSpace);
   const pendingCss = useGameStore((state) => Boolean(getPendingCssToken(state.css, state.timers.timeSpace)));
   const players = useGameStore((state) => state.players);
+  const { cooperative, alienRace } = useGameStore((state) => state.gameMode);
   const resolveEventStep = useGameStore((state) => state.resolveEventStep);
   const resolveQueenNest = useGameStore((state) => state.resolveQueenNest);
   const continueEventStep = useGameStore((state) => state.continueEventStep);
@@ -26,9 +27,12 @@ export const EventPhase = () => {
   if (!step) return null;
 
   const stepIndex = EVENT_PHASE_ORDER.indexOf(step);
+  const stepTitle = alienRace === "intruders" && (step === "alien-attacks" || step === "colony-development")
+    ? t(`eventPhase.intruders.${step}`) : t(`eventPhase.steps.${step}`);
   const cssResult = result?.step === "css-launch" ? result : null;
   const timeResult = result?.step === "time-track" ? result : null;
   const colonyResult = result?.step === "colony-development" ? result : null;
+  const deadPlayers = cooperative ? players.flatMap((player) => player?.status === "dead" ? [player] : []) : [];
   const playerName = (id: number) => players.find((player) => player?.id === id)?.name || t("css.player", { number: id + 1 });
 
   return (
@@ -50,7 +54,7 @@ export const EventPhase = () => {
             </li>
           ))}
         </ol>
-        <h2 id="event-step-heading" ref={heading} tabIndex={-1}>{t(`eventPhase.steps.${step}`)}</h2>
+        <h2 id="event-step-heading" ref={heading} tabIndex={-1}>{stepTitle}</h2>
         {step === "css-launch" && (
           cssResult ? (
             <div className={cls.result} role="status">
@@ -99,8 +103,8 @@ export const EventPhase = () => {
           <>
             <ul className={cls.checklist}>
               <li>{t("eventPhase.attacks.target")}</li>
-              <li>{t("eventPhase.attacks.card")}</li>
-              <li>{t("eventPhase.attacks.darkness")}</li>
+              <li>{t(alienRace === "intruders" ? "eventPhase.attacks.intruderCard" : "eventPhase.attacks.card")}</li>
+              {alienRace === "nightstalkers" && <li>{t("eventPhase.attacks.darkness")}</li>}
             </ul>
             <AttackTarget players={players} />
           </>
@@ -118,11 +122,15 @@ export const EventPhase = () => {
               {colonyResult.drawnToken ? (
                 <>
                   <p>{t("eventPhase.colony.drawn", {
-                    token: t(colonyResult.drawnToken === "blank" ? "eventPhase.colony.blank" : `stalkers.${colonyResult.drawnToken}`),
+                    token: t(colonyResult.drawnToken === "blank" ? "eventPhase.colony.blank" :
+                      colonyResult.drawnToken === "adult" && alienRace === "intruders"
+                        ? "gameMode.adultIntruder" : `stalkers.${colonyResult.drawnToken}`),
                   })}</p>
                   <p>{t(colonyResult.queenOutcome
                     ? `eventPhase.colony.queen.${colonyResult.queenOutcome}`
-                    : `eventPhase.colony.effects.${colonyResult.drawnToken}`)}</p>
+                    : alienRace === "intruders" && (colonyResult.drawnToken === "larva" || colonyResult.drawnToken === "blank")
+                      ? `eventPhase.intruders.${colonyResult.drawnToken}`
+                      : `eventPhase.colony.effects.${colonyResult.drawnToken}`)}</p>
                 </>
               ) : <p>{t("colony.empty_bag")}</p>}
             </div>
@@ -140,6 +148,28 @@ export const EventPhase = () => {
               <Button type="button" onClick={() => resolveQueenNest(false)}>{t("eventPhase.colony.queen.empty")}</Button>
               <Button type="button" onClick={() => resolveQueenNest(true)}>{t("eventPhase.colony.queen.occupied")}</Button>
             </>
+          ) : step === "colony-development" && deadPlayers.length > 0 ? (
+            <form className={cls.autoDoc} onSubmit={(event) => {
+              event.preventDefault();
+              const confirmed = new FormData(event.currentTarget).getAll("corpse");
+              continueEventStep(step, {
+                medbayOperational: confirmed.length > 0,
+                corpsePlayerIds: confirmed.map(Number),
+              });
+            }}>
+              <fieldset>
+                <legend>{t("autoDoc.title")}</legend>
+                <p>{t("autoDoc.conditions")}</p>
+                {deadPlayers.map(({ id }) => (
+                  <label key={id}>
+                    <input type="checkbox" name="corpse" value={id} />
+                    {playerName(id)}
+                  </label>
+                ))}
+                <p>{t("autoDoc.healing")}</p>
+              </fieldset>
+              <Button type="submit">{t("eventPhase.startRound", { round: roundNumber + 1 })}</Button>
+            </form>
           ) : (
             <Button type="button" onClick={() => continueEventStep(step)}>
               {step === "colony-development"

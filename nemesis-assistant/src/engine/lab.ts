@@ -1,3 +1,5 @@
+import { DEFAULT_GAME_MODE } from "./game-mode";
+import type { GameModeConfig } from "./game-mode";
 import type { Player, PlayersSelection } from "./players";
 
 export type ResearchObjectType = "egg" | "corpse" | "carcass";
@@ -16,12 +18,12 @@ export type LabState = {
   weaknesses: [WeaknessSlot, WeaknessSlot, WeaknessSlot];
 };
 
-export function createInitialLabState(): LabState {
+export function createInitialLabState(alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace): LabState {
   return {
     eggsInNest: 5,
     nestDiscovered: false,
     weaknesses: [
-      { slotIndex: 0, objectType: "egg", requiredKnowledge: 3, discovered: true, labelKey: "lab.weaknessLabels.egg" },
+      { slotIndex: 0, objectType: "egg", requiredKnowledge: 3, discovered: alienRace === "nightstalkers", labelKey: "lab.weaknessLabels.egg" },
       { slotIndex: 1, objectType: "corpse", requiredKnowledge: 5, discovered: false, labelKey: "lab.weaknessLabels.corpse" },
       { slotIndex: 2, objectType: "carcass", requiredKnowledge: 8, discovered: false, labelKey: "lab.weaknessLabels.carcass" },
     ],
@@ -87,8 +89,13 @@ export function adjustEggsInNest(lab: LabState, delta: number): LabState {
   return eggsInNest === lab.eggsInNest ? lab : { ...lab, eggsInNest };
 }
 
-export function getUnlockedWeaknessesForPlayer(lab: LabState, player: Player): WeaknessSlot[] {
-  return lab.weaknesses.filter(({ discovered, requiredKnowledge }) => discovered && player.knowledge >= requiredKnowledge);
+export function getUnlockedWeaknessesForPlayer(
+  lab: LabState,
+  player: Player,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
+): WeaknessSlot[] {
+  return lab.weaknesses.filter(({ discovered, requiredKnowledge }) =>
+    discovered && (alienRace === "intruders" || player.knowledge >= requiredKnowledge));
 }
 
 export type QueenNestOutcome = "egg-added" | "check-occupancy" | "encounter";

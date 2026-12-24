@@ -37,6 +37,27 @@ export type PlayersSelection = readonly [
 
 export type PlayerSetupData = Pick<Player, "name" | "character">;
 
+export type AutoDocConfirmation = {
+  corpsePlayerIds: readonly number[];
+  medbayOperational: boolean;
+};
+
+export function revivePlayersWithAutoDoc(
+  players: PlayersSelection,
+  cooperative: boolean,
+  confirmation: AutoDocConfirmation,
+): PlayersSelection {
+  if (!cooperative || !confirmation.medbayOperational) return players;
+
+  const revived: [...PlayersSelection] = [...players];
+  players.forEach((player, index) => {
+    if (player?.status === "dead" && confirmation.corpsePlayerIds.includes(player.id)) {
+      revived[index] = { ...player, status: "active" };
+    }
+  });
+  return revived.some((player, index) => player !== players[index]) ? revived : players;
+}
+
 type PlayerValidationError =
   | "player_count"
   | "name_required"

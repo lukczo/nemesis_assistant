@@ -3,6 +3,17 @@ import type { ColonyState } from "../bag";
 import { resolveEncounter, selectAlienAttackTarget } from "../encounter";
 
 describe("resolveEncounter", () => {
+  it.each([false, true])("uses a single Intruder threshold when darkness is %s", (isDark) => {
+    const token = { kind: "adult", surprise: 4 } as const;
+    const colony: ColonyState = { bag: [token], unleashed: [] };
+    expect(resolveEncounter(colony, { isDark, handSize: 3 }, () => 0)).toMatchObject({
+      token, threshold: 4, surpriseAttack: true,
+    });
+    expect(resolveEncounter(colony, { isDark, handSize: 4 }, () => 0)).toMatchObject({
+      token, threshold: 4, surpriseAttack: false,
+    });
+  });
+
   it("uses the upper value in light and the lower value in darkness for the same token", () => {
     const adult = Object.freeze({ kind: "adult", surpriseLight: 3, surpriseDark: 5 } as const);
     const colony: ColonyState = { bag: ["blank", adult], unleashed: [] };

@@ -20,7 +20,7 @@ export default defineConfig({
         background_color: "#242424",
         display: "standalone",
         scope: "/",
-        orientation: "portrait",
+        orientation: "any",
       },
     }),
   ],

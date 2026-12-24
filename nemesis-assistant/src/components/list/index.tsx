@@ -1,57 +1,44 @@
-import { ComponentProps, ReactNode, useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import cls from "./index.module.css";
-import clsx from "clsx";
-
-type ListItemProps = ComponentProps<"li"> & {
-  checked: boolean;
-};
-
-export const ListItem = (p: ListItemProps) => {
-  const { children } = p;
-
-  return (
-    <li className={clsx([cls["listed-item"]], p.checked && cls.checked)} {...p}>
-      {children}
-    </li>
-  );
-};
 
 type ListProps = {
-  items: ReactNode[];
-  onAllChecked: (checked: boolean) => void;
+  items: string[];
+  progressId: string;
+  checkedItems: string[];
+  onCheck: (items: string[]) => void;
 };
 
-export const List = (p: ListProps) => {
-  const { items, onAllChecked } = p;
-  const [checkedIds, setCheckedIds] = useState<number[]>([]);
-
-  const isChecked = (id: number) => checkedIds.includes(id);
-
-  useEffect(() => {
-    onAllChecked(checkedIds.length === items.length);
-  }, [items, onAllChecked, checkedIds]);
-
-  const onCheckHandler = (id: number) => {
-    if (isChecked(id)) {
-      const selectedId = checkedIds.indexOf(id);
-      const checkedIdsCopy = [...checkedIds];
-      checkedIdsCopy.splice(selectedId, 1);
-
-      setCheckedIds(checkedIdsCopy);
-    } else {
-      setCheckedIds([...checkedIds, id]);
-    }
-  };
+export function List({ items, progressId, checkedItems, onCheck }: ListProps) {
+  const { t } = useTranslation();
+  const checkedCount = items.filter((item) => checkedItems.includes(item)).length;
+  const complete = checkedCount === items.length;
 
   return (
-    <ul className={cls["list"]}>
-      {p.items.map((item, i) => (
-        <span key={i}>
-          <ListItem checked={isChecked(i)} onClick={() => onCheckHandler(i)}>
-            {item}
-          </ListItem>
+    <section className={cls.panel} aria-labelledby={`${progressId}-title`}>
+      <header className={cls.header}>
+        <h2 id={`${progressId}-title`}>{t("setupFlow.checklist")}</h2>
+        <span id={progressId} className={cls.progress} role="status" data-complete={complete}>
+          {t("setupFlow.checklistProgress", { checked: checkedCount, total: items.length })}
         </span>
-      ))}
-    </ul>
+      </header>
+      <ul className={cls.list} role="list">
+        {items.map((item) => (
+          <li key={item}>
+            <label className={cls.item}>
+              <input
+                type="checkbox"
+                checked={checkedItems.includes(item)}
+                onChange={(event) => {
+                  onCheck(event.currentTarget.checked
+                    ? [...checkedItems, item]
+                    : checkedItems.filter((checkedItem) => checkedItem !== item));
+                }}
+              />
+              <span>{t(item)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
-};
+}

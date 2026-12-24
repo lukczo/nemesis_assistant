@@ -44,7 +44,8 @@ export const ActiveContingency = () => {
 export const ContingencyModal = () => {
   const { t } = useTranslation();
   const playerSlots = useGameStore((state) => state.players);
-  const { playerPlans, neutralPool } = useGameStore((state) => state.contingency);
+  const { playerPlans, neutralPool, revealedNeutralPlans } = useGameStore((state) => state.contingency);
+  const cooperative = useGameStore((state) => state.gameMode.cooperative);
   const phase = useGameStore((state) => state.round.phase);
   const setPlayerStatus = useGameStore((state) => state.setPlayerStatus);
   const takePlan = useGameStore((state) => state.takePlanFromNeutralPool);
@@ -139,9 +140,9 @@ export const ContingencyModal = () => {
                       ))}
                     </select>
                   </label>
-                  <button type="button" disabled={!selectedPlayer || !ownPlans.length} onClick={() => {
+                  {!cooperative && <button type="button" disabled={!selectedPlayer || !ownPlans.length} onClick={() => {
                     if (selectedPlayer) beginPreview(selectedPlayer, ownPlans);
-                  }}>{t("contingency.peekOwn")}</button>
+                  }}>{t("contingency.peekOwn")}</button>}
                 </div>
                 <ul className={cls.players}>
                   {players.map((player) => {
@@ -151,12 +152,13 @@ export const ContingencyModal = () => {
                       <li key={player.id}>
                         <div>
                           <strong>{nameOf(player)}</strong>
-                          <p>{t("contingency.tokenCount", { count: plans.length })}</p>
+                          {!cooperative && <p>{t("contingency.tokenCount", { count: plans.length })}</p>}
                         </div>
                         <label className={cls.field}>
                           {t("contingency.statusLabel", { player: nameOf(player) })}
                           <select
                             value={player.status}
+                            disabled={cooperative && player.status === "dead"}
                             onChange={(event) => setPlayerStatus(player.id, event.currentTarget.value as PlayerStatus)}
                           >
                             {PLAYER_STATUSES.map((status) => (
@@ -164,7 +166,7 @@ export const ContingencyModal = () => {
                             ))}
                           </select>
                         </label>
-                        {canUseRoomActions && otherPlayer && (
+                        {!cooperative && canUseRoomActions && otherPlayer && (
                           <button type="button" disabled={!plans.length} onClick={() => beginPreview(selectedPlayer, plans)}>
                             {t("contingency.peekPlayer", { player: nameOf(player) })}
                           </button>
@@ -176,30 +178,40 @@ export const ContingencyModal = () => {
                 <div className={cls.neutral}>
                   <h3>{t("contingency.neutralPool")}</h3>
                   <p>{t("contingency.tokenCount", { count: neutralPool.length })}</p>
-                  <label className={cls.field}>
-                    {t("contingency.neutralSlot")}
-                    <select
-                      disabled={!canUseRoomActions || !neutralPool.length}
-                      value={neutralPlan ? neutralPosition : ""}
-                      onChange={(event) => setNeutralPosition(event.currentTarget.value)}
-                    >
-                      <option value="">{t("contingency.chooseSlot")}</option>
-                      {neutralPool.map((_, index) => (
-                        <option key={index} value={index}>{t("contingency.slot", { number: index + 1 })}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="button" disabled={!canUseRoomActions || !neutralPlan}
-                    onClick={() => {
-                      if (selectedPlayer && neutralPlan) beginPreview(selectedPlayer, [neutralPlan]);
-                    }}>
-                    {t("contingency.peekNeutral")}
-                  </button>
-                  <button type="button" disabled={!canUseRoomActions || !neutralPool.length} onClick={() => {
+                  {cooperative && (
+                    <div aria-live="polite">
+                      <h4>{t("contingency.publicPlans")}</h4>
+                      <ul className={cls.plans}>
+                        {revealedNeutralPlans?.map((plan) => <li key={plan}><PlanDetails plan={plan} /></li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {!cooperative && <>
+                    <label className={cls.field}>
+                      {t("contingency.neutralSlot")}
+                      <select
+                        disabled={!canUseRoomActions || !neutralPool.length}
+                        value={neutralPlan ? neutralPosition : ""}
+                        onChange={(event) => setNeutralPosition(event.currentTarget.value)}
+                      >
+                        <option value="">{t("contingency.chooseSlot")}</option>
+                        {neutralPool.map((_, index) => (
+                          <option key={index} value={index}>{t("contingency.slot", { number: index + 1 })}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <button type="button" disabled={!canUseRoomActions || !neutralPlan}
+                      onClick={() => {
+                        if (selectedPlayer && neutralPlan) beginPreview(selectedPlayer, [neutralPlan]);
+                      }}>
+                      {t("contingency.peekNeutral")}
+                    </button>
+                  </>}
+                  <button type="button" disabled={!canUseRoomActions || neutralPool.length === (revealedNeutralPlans?.length ?? 0)} onClick={() => {
                     if (!selectedPlayer) return;
                     const plan = takePlan(selectedPlayer.id);
-                    if (plan) beginPreview(selectedPlayer, [plan]);
-                  }}>{t("contingency.takeNeutral")}</button>
+                    if (plan && !cooperative) beginPreview(selectedPlayer, [plan]);
+                  }}>{t(cooperative ? "contingency.revealNeutral" : "contingency.takeNeutral")}</button>
                 </div>
                 <button type="button" className={cls.close} onClick={close}>{t("colony.close")}</button>
               </>

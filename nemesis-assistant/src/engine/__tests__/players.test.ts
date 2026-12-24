@@ -3,6 +3,7 @@ import {
   CHARACTER_CONFIG,
   getAvailableCharacters,
   removePlayer,
+  revivePlayersWithAutoDoc,
   upsertPlayer,
   validatePlayersForStart,
 } from "../players";
@@ -17,6 +18,29 @@ const player = (id: number, character?: CharacterClasses): Player => ({
   knowledge: 0,
   knowledgeTokenActive: false,
   status: "active",
+});
+
+describe("AutoDoc", () => {
+  const dead = Object.freeze({ ...player(0, "rabbit"), status: "dead" } as const);
+  const active = Object.freeze(player(2));
+  const bunker = Object.freeze({ ...player(3), status: "bunker" } as const);
+  const otherDead = Object.freeze({ ...player(4), status: "dead" } as const);
+  const players: PlayersSelection = Object.freeze([dead, undefined, active, bunker, otherDead] as const);
+  const eligible = { corpsePlayerIds: [0, 0, 1, 2, 3], medbayOperational: true };
+
+  it("revives confirmed dead characters once and preserves the other slots", () => {
+    const revived = revivePlayersWithAutoDoc(players, true, eligible);
+    expect(revived).toEqual([{ ...dead, status: "active" }, undefined, active, bunker, otherDead]);
+    expect(revived[2]).toBe(active);
+    expect(revived[4]).toBe(otherDead);
+    expect(revivePlayersWithAutoDoc(revived, true, eligible)).toBe(revived);
+  });
+
+  it("requires cooperative mode, corpse delivery and a working, empty Medbay", () => {
+    expect(revivePlayersWithAutoDoc(players, false, eligible)).toBe(players);
+    expect(revivePlayersWithAutoDoc(players, true, { ...eligible, medbayOperational: false })).toBe(players);
+    expect(revivePlayersWithAutoDoc(players, true, { ...eligible, corpsePlayerIds: [] })).toBe(players);
+  });
 });
 
 describe("player setup", () => {

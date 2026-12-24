@@ -1,5 +1,7 @@
 import { drawForEncounter, replenishAfterLastBlank } from "./bag";
-import type { ColonyState, StalkerToken } from "./bag";
+import type { AlienToken, ColonyState } from "./bag";
+import { DEFAULT_GAME_MODE } from "./game-mode";
+import type { GameModeConfig } from "./game-mode";
 
 export type EncounterOptions = { isDark: boolean; handSize: number };
 
@@ -9,7 +11,7 @@ export type EncounterResolution =
   | ({
     type: "stalker";
     nextState: ColonyState;
-    token: StalkerToken;
+    token: AlienToken;
     threshold: number;
     surpriseAttack: boolean;
   } & EncounterOptions);
@@ -18,16 +20,19 @@ export function resolveEncounter(
   colony: ColonyState,
   { isDark, handSize }: EncounterOptions,
   rng: () => number = Math.random,
+  alienRace: GameModeConfig["alienRace"] = DEFAULT_GAME_MODE.alienRace,
 ): EncounterResolution {
   const { drawnToken, nextState, isLastBlank } = drawForEncounter(colony, rng);
   if (!drawnToken) return { type: "empty", nextState };
 
   if (drawnToken === "blank") {
-    const replenished = isLastBlank ? replenishAfterLastBlank(nextState, rng) : nextState;
+    const replenished = isLastBlank ? replenishAfterLastBlank(nextState, rng, alienRace) : nextState;
     return { type: "blank", nextState: replenished, addedAdultOnLastBlank: replenished !== nextState };
   }
 
-  const threshold = isDark ? drawnToken.surpriseDark : drawnToken.surpriseLight;
+  const threshold = "surprise" in drawnToken
+    ? drawnToken.surprise
+    : isDark ? drawnToken.surpriseDark : drawnToken.surpriseLight;
   return {
     type: "stalker",
     nextState,

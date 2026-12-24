@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addSurpriseValues, getTokenKind } from "../../engine/bag";
 import { createInitialCssState } from "../../engine/css";
+import { DEFAULT_GAME_MODE } from "../../engine/game-mode";
 import { createInitialLabState } from "../../engine/lab";
 import { createInitialPowerState } from "../../engine/power";
 import { createInitialRoundState, triggerEndGame } from "../../engine/round";
@@ -34,8 +35,89 @@ describe("game store", () => {
     useGameStore.getState().updateGame({ bag: [] });
     expect(useGameStore.getState().history[0].bag).toEqual(before);
     const saved = JSON.parse(data.get("nemesis-lockdown-assistant:v1") ?? "null");
-    expect(saved.version).toBe(9);
+    expect(saved.version).toBe(10);
     expect(saved.state.history[0].bag).toEqual(before);
+  });
+
+  it("migrates a version 9 game and its Undo snapshots without redealing any game state", async () => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(0, { name: "Ada", character: "hacker" });
+    game.updateGame({ gameStage: "players-stage" });
+    const key = "nemesis-lockdown-assistant:v1";
+    const saved = JSON.parse(data.get(key) ?? "null");
+    saved.version = 9;
+    delete saved.state.gameMode;
+    saved.state.history.forEach((previous: { gameMode?: unknown }) => { delete previous.gameMode; });
+    data.set(key, JSON.stringify(saved));
+    await useGameStore.persist.rehydrate();
+
+    const state = useGameStore.getState();
+    expect(state.gameMode).toEqual(DEFAULT_GAME_MODE);
+    expect(state.history.every(({ gameMode }) => gameMode === DEFAULT_GAME_MODE)).toBe(true);
+    expect(state.contingency).toEqual(saved.state.contingency);
+    expect(state.lab).toEqual(saved.state.lab);
+    expect(state.endgame).toEqual(saved.state.endgame);
+    state.undo();
+    expect(useGameStore.getState().gameMode).toEqual(DEFAULT_GAME_MODE);
+  });
+
+  it("applies the selected modes at game start and persists them through reload and Undo", async () => {
+    const game = useGameStore.getState();
+    const gameMode = { cooperative: true, alienRace: "intruders", boardSide: "mars-surface" } as const;
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(1, { name: "Ada", character: "hacker" });
+    game.setGameMode(gameMode);
+    game.updateGame({ gameStage: "players-stage" });
+    game.setGameMode(DEFAULT_GAME_MODE);
+    const state = useGameStore.getState();
+    expect(state.gameMode).toEqual(gameMode);
+    expect(state.contingency.playerPlans).toEqual({});
+    expect(state.contingency.activePlanRevealed).toBe(false);
+    expect(state.contingency.revealedNeutralPlans).toHaveLength(1);
+    expect(state.lab.weaknesses.every(({ discovered }) => !discovered)).toBe(true);
+    expect(state.bag.every((token) => token === "blank" || "surprise" in token)).toBe(true);
+    const plan = state.takePlanFromNeutralPool(1, () => 0);
+    expect(useGameStore.getState().contingency.revealedNeutralPlans).toEqual([
+      ...(state.contingency.revealedNeutralPlans ?? []), plan,
+    ]);
+
+    await useGameStore.persist.rehydrate();
+    expect(useGameStore.getState().gameMode).toEqual(gameMode);
+    game.undo();
+    expect(useGameStore.getState().contingency).toEqual(state.contingency);
+    game.undo();
+    expect(useGameStore.getState().gameMode).toEqual(gameMode);
+    game.undo();
+    expect(useGameStore.getState().gameMode).toEqual(DEFAULT_GAME_MODE);
+    game.setGameMode(gameMode);
+    game.resetGame();
+    expect(useGameStore.getState().gameMode).toEqual(DEFAULT_GAME_MODE);
+  });
+
+  it.each([false, true])("applies AutoDoc atomically at the new round only with cooperative=%s", (cooperative) => {
+    const game = useGameStore.getState();
+    game.updateGame({ gameStage: "add-players" });
+    game.upsertPlayer(0, { name: "Ada", character: "hacker" });
+    game.upsertPlayer(4, { name: "Ola", character: "rabbit" });
+    game.setGameMode({ ...DEFAULT_GAME_MODE, cooperative });
+    game.updateGame({ gameStage: "players-stage", bag: [] });
+    game.setPlayerStatus(4, "dead");
+    game.updateGame({ bag: [] });
+
+    const confirmation = { corpsePlayerIds: [4], medbayOperational: true };
+    game.startEventPhase();
+    while (useGameStore.getState().round.eventStep !== "colony-development") {
+      game.nextEventStep(() => 0, confirmation);
+    }
+    game.resolveEventStep("colony-development", () => 0);
+    expect(useGameStore.getState().players[4]?.status).toBe("dead");
+    game.continueEventStep("colony-development", confirmation);
+    expect(useGameStore.getState().round).toMatchObject({ phase: "player-phase", roundNumber: 2 });
+    expect(useGameStore.getState().players[4]?.status).toBe(cooperative ? "active" : "dead");
+    game.undo();
+    expect(useGameStore.getState().round).toMatchObject({ phase: "event-phase", eventStep: "colony-development" });
+    expect(useGameStore.getState().players[4]?.status).toBe("dead");
   });
 
   it("restores a saved game and its undo history", async () => {

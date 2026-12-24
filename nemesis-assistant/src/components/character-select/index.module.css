@@ -1,127 +1,134 @@
 .container {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 40px;
-}
-
-.character-tile {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   align-items: start;
-  justify-content: center;
-  gap: 8px;
-  background: linear-gradient(
-    0deg,
-    rgba(255, 87, 51, 0.1) 0%,
-    rgba(17, 17, 17, 0) 100%
-  );
-  padding: 10px;
-  min-height: 200px;
-  width: 300px;
-  border-radius: 0.25rem;
-  max-width: 550px;
+  gap: 0.85rem;
 }
 
-.character-tile > * {
-  width: 100%;
+.card {
+  --character-color: var(--setup-accent);
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: var(--setup-panel-padding);
+  border: 1px solid var(--setup-border);
+  border-top: 3px solid var(--character-color);
+  border-radius: 0.65rem;
+  background: var(--setup-panel);
 }
 
-.input {
-  width: 100%;
-  border: none;
-  background-color: transparent;
-  color: var(--galaxy-white);
-  letter-spacing: 2px;
+.empty {
+  border: 1px dashed #7693a9;
 }
 
-.input::placeholder {
-  color: var(--futuristic-silver);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
-.input:focus {
-  animation: blink 1s infinite;
+.portrait {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--character-color);
+  border-radius: 0.4rem;
+  background: var(--setup-raised);
+  color: var(--character-color);
+  font-size: 1.45rem;
 }
 
-.separator::before {
-  content: "";
+.portrait img {
   display: block;
   width: 100%;
-  height: 8px;
-  background-color: var(--galaxy-white);
-  clip-path: polygon(
-    0px 0px,
-    85px 0px,
-    90px 5px,
-    100% 5px,
-    100% 6px,
-    85px 6px,
-    80px 8px,
-    0px 8px
-  );
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 
-.select {
-  padding: 8px;
-  background-color: transparent;
-  border: 2px dashed var(--galaxy-white);
-  color: var(--galaxy-white);
+.field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--setup-muted);
+  font-size: 1rem;
 }
 
-.select option {
-  color: black;
+.field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #7693a9;
+  border-radius: 0.4rem;
+  background: #223644;
+  color: #edf4ff;
+  font: inherit;
 }
 
-/* CLASSES COLORS */
-
-.survivor .select {
-  border-color: var(--survivor-red);
-}
-.survivor .separator::before {
-  background-color: var(--survivor-red);
-}
-.watchman .select {
-  border-color: var(--space-blue);
-}
-.watchman .separator::before {
-  background-color: var(--space-blue);
-}
-.astrobiologist .select {
-  border-color: var(--futuristic-silver);
-}
-.astrobiologist .separator::before {
-  background-color: var(--futuristic-silver);
-}
-.cleaner .select {
-  border-color: var(--mars-red);
-}
-.cleaner .separator::before {
-  background-color: var(--mars-red);
-}
-.rabbit .select {
-  border-color: var(--rabbit-purple);
-}
-.rabbit .separator::before {
-  background-color: var(--rabbit-purple);
-}
-.hacker .select {
-  border-color: var(--alien-green);
-}
-.hacker .separator::before {
-  background-color: var(--alien-green);
+.conditions {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border-radius: 0.4rem;
+  background: var(--setup-raised);
+  line-height: 1.25;
 }
 
-@media only screen and (max-width: 767px) {
-  .character-tile {
-    width: 250px;
+.conditions dt {
+  color: var(--setup-muted);
+  font-size: 0.9rem;
+}
+
+.conditions dd {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.remove {
+  min-height: 48px;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--setup-border);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #ffb3a5;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+@media (hover: hover) {
+  .remove:hover {
+    border-color: #ffb3a5;
+    background: #302326;
   }
-  .container {
-    flex-direction: column;
-    justify-content: start;
-    flex-wrap: nowrap;
-  }
+}
+
+.survivor {
+  --character-color: #ec7e84;
+}
+
+.watchman {
+  --character-color: #77beff;
+}
+
+.astrobiologist {
+  --character-color: var(--futuristic-silver);
+}
+
+.cleaner {
+  --character-color: #ff916f;
+}
+
+.rabbit {
+  --character-color: #d3a3f6;
+}
+
+.hacker {
+  --character-color: var(--setup-success);
 }

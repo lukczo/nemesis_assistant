@@ -25,6 +25,25 @@ function playerAt(players: PlayersSelection, slot: number) {
 }
 
 describe("createInitialLabState", () => {
+  it("starts with all Intruder weaknesses hidden and makes researched weaknesses available at any Knowledge", () => {
+    const lab = createInitialLabState("intruders");
+    const players = createPlayers();
+    const hacker = playerAt(players, 4);
+    expect(hacker.knowledge).toBe(0);
+    expect(lab.eggsInNest).toBe(5);
+    expect(lab.weaknesses.map(({ discovered }) => discovered)).toEqual([false, false, false]);
+    expect(getUnlockedWeaknessesForPlayer(lab, { ...hacker, knowledge: 8 }, "intruders")).toEqual([]);
+
+    let updated = lab;
+    for (const { objectType } of lab.weaknesses) {
+      const { nextLab, newlyDiscoveredWeakness } = researchObject(updated, players, 0, objectType);
+      expect(newlyDiscoveredWeakness).toBe(true);
+      updated = nextLab;
+    }
+    expect(getUnlockedWeaknessesForPlayer(updated, hacker, "intruders")).toEqual(updated.weaknesses);
+    expect(getUnlockedWeaknessesForPlayer(updated, hacker)).toEqual([]);
+  });
+
   it("starts with five eggs, a hidden Nest and the first weakness revealed", () => {
     const lab = createInitialLabState();
     expect(lab).toMatchObject({

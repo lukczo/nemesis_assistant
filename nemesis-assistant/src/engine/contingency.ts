@@ -17,17 +17,30 @@ export type ContingencyState = {
   activePlan: ContingencyPlanId;
   playerPlans: Record<number, ContingencyPlanId[]>;
   neutralPool: ContingencyPlanId[];
+  revealedNeutralPlans?: ContingencyPlanId[];
   activePlanRevealed: boolean;
 };
 
 export function createInitialContingencyState(
   playerIds: number[],
   rng: () => number = Math.random,
+  cooperative = false,
 ): ContingencyState {
   const shuffled = Object.keys(CONTINGENCY_PLANS) as ContingencyPlanId[];
   for (let index = shuffled.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(rng() * (index + 1));
     [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+
+  if (cooperative) {
+    const [activePlan, ...neutralPool] = shuffled;
+    return {
+      activePlan,
+      playerPlans: {},
+      neutralPool,
+      revealedNeutralPlans: neutralPool.slice(0, 1),
+      activePlanRevealed: false,
+    };
   }
 
   const tokensPerPlayer = playerIds.length === 2 ? 2 : 1;
@@ -48,7 +61,13 @@ export function takePlanFromNeutralPool(
   playerId: number,
   rng: () => number = Math.random,
 ): ContingencyState {
-  const { playerPlans, neutralPool } = state;
+  const { playerPlans, neutralPool, revealedNeutralPlans } = state;
+  if (revealedNeutralPlans) {
+    const hiddenPlans = neutralPool.filter((plan) => !revealedNeutralPlans.includes(plan));
+    if (!hiddenPlans.length) return state;
+    const plan = hiddenPlans[Math.floor(rng() * hiddenPlans.length)];
+    return { ...state, revealedNeutralPlans: [...revealedNeutralPlans, plan] };
+  }
   if (neutralPool.length === 0 || !playerPlans[playerId]) return state;
 
   const index = Math.floor(rng() * neutralPool.length);

@@ -39,6 +39,8 @@ import {
 import type { FinalScanAnswers, FinalScanQuestion, SurvivalResults } from "../engine/endgame";
 import { resolveEncounter } from "../engine/encounter";
 import type { EncounterOptions, EncounterResolution } from "../engine/encounter";
+import { DEFAULT_GAME_MODE } from "../engine/game-mode";
+import type { GameModeConfig } from "../engine/game-mode";
 import {
   activateArchivesKnowledge,
   adjustEggsInNest,
@@ -48,8 +50,8 @@ import {
   resolveQueenNest,
 } from "../engine/lab";
 import type { LabState, QueenNestOutcome, ResearchObjectType } from "../engine/lab";
-import { removePlayer, upsertPlayer } from "../engine/players";
-import type { Player, PlayerSetupData, PlayerStatus, PlayersSelection } from "../engine/players";
+import { removePlayer, revivePlayersWithAutoDoc, upsertPlayer } from "../engine/players";
+import type { AutoDocConfirmation, Player, PlayerSetupData, PlayerStatus, PlayersSelection } from "../engine/players";
 import { createInitialPowerState, restoreBackupPower, toggleZonePower } from "../engine/power";
 import type { PowerState, PowerZoneId } from "../engine/power";
 import { advanceEventStep, createInitialRoundState, startEventPhase, triggerEndGame } from "../engine/round";
@@ -103,6 +105,7 @@ type GamePreferences = {
 
 export type GlobalState = GamePreferences & {
   gameStage: GameStage;
+  gameMode: GameModeConfig;
   players: PlayersSelection;
   bag: BagToken[];
   unleashedStalkers: NightStalker[];
@@ -115,14 +118,14 @@ export type GlobalState = GamePreferences & {
   endgame: EndGameWizardState;
 };
 
-const createInitialGameProgress = (playerIds: number[]) => ({
-  bag: createInitialBag(playerIds.length),
+const createInitialGameProgress = (playerIds: number[], gameMode: GameModeConfig) => ({
+  bag: createInitialBag(playerIds.length, gameMode.alienRace),
   unleashedStalkers: [],
   power: createInitialPowerState(),
   timers: createInitialTimersState(),
   css: createInitialCssState(),
-  contingency: createInitialContingencyState(playerIds),
-  lab: createInitialLabState(),
+  contingency: createInitialContingencyState(playerIds, undefined, gameMode.cooperative),
+  lab: createInitialLabState(gameMode.alienRace),
   round: createInitialRoundState(),
   endgame: createInitialEndGameWizard(),
 });
@@ -135,8 +138,9 @@ const defaultPreferences: GamePreferences = {
 
 const initialState = (): GameSnapshot => ({
   gameStage: "start",
+  gameMode: DEFAULT_GAME_MODE,
   players: [undefined, undefined, undefined, undefined, undefined],
-  ...createInitialGameProgress([]),
+  ...createInitialGameProgress([], DEFAULT_GAME_MODE),
 });
 
 export type GameSnapshot = Omit<GlobalState, keyof GamePreferences>;
@@ -154,12 +158,16 @@ type LegacySnapshot = Pick<GameSnapshot, "gameStage"> & Partial<ProgressFields> 
 type LegacyGame = LegacySnapshot & Pick<PersistedGame, "language"> & {
   history: LegacySnapshot[];
 };
-type GameBeforeEndGameWizard = Omit<PersistedGame, "endgame" | "history" | "soundEnabled" | "keepScreenAwake"> & {
-  history: Omit<GameSnapshot, "endgame">[];
+type GameBeforeModes = Omit<PersistedGame, "gameMode" | "history"> & {
+  history: Omit<GameSnapshot, "gameMode">[];
 };
-type GameChanges = Partial<Omit<GameSnapshot, "contingency" | "endgame">>;
+type GameBeforeEndGameWizard = Omit<GameBeforeModes, "endgame" | "history" | "soundEnabled" | "keepScreenAwake"> & {
+  history: Omit<GameSnapshot, "endgame" | "gameMode">[];
+};
+type GameChanges = Partial<Omit<GameSnapshot, "contingency" | "endgame" | "gameMode">>;
 type GameStore = PersistedGame & {
   updateGame: (changes: GameChanges) => void;
+  setGameMode: (gameMode: GameModeConfig) => void;
   upsertPlayer: (slotIndex: number, data: PlayerSetupData) => void;
   removePlayer: (slotIndex: number) => void;
   setPlayerStatus: (playerId: number, status: PlayerStatus) => void;
@@ -183,10 +191,10 @@ type GameStore = PersistedGame & {
   returnUnleashedToBag: (stalker: NightStalker) => void;
   removeUnleashed: (stalker: NightStalker) => void;
   startEventPhase: () => void;
-  nextEventStep: (rng?: () => number) => ColonyDevelopmentResult | undefined;
+  nextEventStep: (rng?: () => number, autoDoc?: AutoDocConfirmation) => ColonyDevelopmentResult | undefined;
   resolveEventStep: (step: AutomatedEventStep, rng?: () => number) => void;
   resolveQueenNest: (hasCharacters: boolean) => void;
-  continueEventStep: (step: EventPhaseStep) => void;
+  continueEventStep: (step: EventPhaseStep, autoDoc?: AutoDocConfirmation) => void;
   enterCssPod: (podId: CssPodId, playerId: number) => void;
   moveCssToken: (tokenId: string, delta: -1 | 1) => boolean;
   toggleZonePower: (zoneId: PowerZoneId) => void;
@@ -210,6 +218,7 @@ function snapshot(state: GameSnapshot): GameSnapshot {
   });
   return {
     gameStage: state.gameStage,
+    gameMode: state.gameMode,
     players,
     bag: [...state.bag],
     unleashedStalkers: [...state.unleashedStalkers],
@@ -235,6 +244,7 @@ function migrateSnapshot(state: LegacySnapshot, defaults: Pick<GameSnapshot, "po
   ];
   return snapshot({
     ...state,
+    gameMode: DEFAULT_GAME_MODE,
     players,
     bag: addSurpriseValues(state.bag),
     unleashedStalkers: state.unleashedStalkers.filter((token): token is NightStalker => token !== null),
@@ -250,13 +260,13 @@ function migrateSnapshot(state: LegacySnapshot, defaults: Pick<GameSnapshot, "po
 
 function recordGameChange(
   state: GameStore,
-  changes: GameChanges & { endgame?: EndGameWizardState },
+  changes: GameChanges & Partial<Pick<GameSnapshot, "endgame" | "gameMode">>,
   contingency = state.contingency,
 ): Partial<GameStore> {
   const history = [...state.history, snapshot(state)].slice(-30);
   if (state.gameStage === "add-players" && changes.gameStage === "players-stage") {
     const playerIds = (changes.players ?? state.players).flatMap((player) => player ? [player.id] : []);
-    return { ...changes, history, ...createInitialGameProgress(playerIds) };
+    return { ...changes, history, ...createInitialGameProgress(playerIds, state.gameMode) };
   }
 
   changes.players?.forEach((player) => {
@@ -335,11 +345,19 @@ function requiresResolution(state: GameStore, step: EventPhaseStep | null): step
   return step === "time-track" || step === "colony-development";
 }
 
+function getAutoDocChanges(state: GameStore, nextRound: RoundState, confirmation?: AutoDocConfirmation): GameChanges {
+  if (!confirmation || nextRound.roundNumber === state.round.roundNumber) return {};
+
+  const players = revivePlayersWithAutoDoc(state.players, state.gameMode.cooperative, confirmation);
+  return players === state.players ? {} : { players };
+}
+
 function applyEventStep(
   state: GameStore,
   step: AutomatedEventStep,
   nextRound: RoundState,
   rng?: () => number,
+  autoDoc?: AutoDocConfirmation,
 ): ColonyDevelopmentResult | undefined {
   const awaitsConfirmation = nextRound === state.round;
   if (step === "css-launch") {
@@ -400,10 +418,11 @@ function applyEventStep(
     return;
   }
 
-  const result = developColony(getColony(state), rng);
+  const result = developColony(getColony(state), rng, state.gameMode.alienRace);
   const queen = result.effect === "check-nest" ? resolveQueenNest(state.lab) : undefined;
   const needsOccupancy = queen?.outcome === "check-occupancy";
   state.updateGame({
+    ...getAutoDocChanges(state, needsOccupancy ? state.round : nextRound, autoDoc),
     round: {
       ...(needsOccupancy ? state.round : nextRound),
       lastStepSummary: result.drawnToken ? [result.drawnToken, result.effect] : [],
@@ -432,6 +451,15 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     set(recordGameChange(state, changes));
     if (changes.gameStage && changes.gameStage !== state.gameStage) playClick();
   },
+  setGameMode: (gameMode) => {
+    const state = get();
+    const current = state.gameMode;
+    if (state.gameStage === "players-stage" ||
+        (current.cooperative === gameMode.cooperative && current.alienRace === gameMode.alienRace &&
+          current.boardSide === gameMode.boardSide)) return;
+
+    set(recordGameChange(state, { gameMode: { ...gameMode } }));
+  },
   upsertPlayer: (slotIndex, data) => {
     const state = get();
     const players = upsertPlayer(state.players, slotIndex, data);
@@ -446,7 +474,8 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     const state = get();
     const index = state.players.findIndex((player) => player?.id === playerId);
     const player = state.players[index];
-    if (!player || player.status === status || state.round.phase === "endgame") return;
+    if (!player || player.status === status || state.round.phase === "endgame" ||
+        (state.gameMode.cooperative && player.status === "dead")) return;
 
     const players: [...PlayersSelection] = [...state.players];
     players[index] = { ...player, status };
@@ -461,8 +490,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     if (contingency === state.contingency) return;
 
     set(recordGameChange(state, {}, contingency));
-    const plans = contingency.playerPlans[playerId];
-    return plans[plans.length - 1];
+    return (contingency.revealedNeutralPlans ?? contingency.playerPlans[playerId]).at(-1);
   },
   revealActivePlan: () => {
     const state = get();
@@ -557,7 +585,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   },
   triggerEncounter: (options, rng) => {
     const state = get();
-    const result = resolveEncounter(getColony(state), options, rng);
+    const result = resolveEncounter(getColony(state), options, rng, state.gameMode.alienRace);
     updateColony(state, result.nextState);
     if (result.type !== "empty") playEncounter();
     return result;
@@ -565,24 +593,24 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   replenishAfterLastBlank: () => {
     const state = get();
     const colony = getColony(state);
-    const nextColony = replenishAfterLastBlank(colony);
+    const nextColony = replenishAfterLastBlank(colony, undefined, state.gameMode.alienRace);
     if (nextColony === colony) return false;
     updateColony(state, nextColony);
     return true;
   },
   developColony: (rng) => {
     const state = get();
-    const result = developColony(getColony(state), rng);
+    const result = developColony(getColony(state), rng, state.gameMode.alienRace);
     updateColony(state, result.nextState);
     return result;
   },
   addTokenToBag: (token) => {
     const state = get();
-    updateColony(state, addTokenToBag(getColony(state), token));
+    updateColony(state, addTokenToBag(getColony(state), token, undefined, state.gameMode.alienRace));
   },
   returnUnleashedToBag: (stalker) => {
     const state = get();
-    updateColony(state, returnUnleashedToBag(getColony(state), stalker));
+    updateColony(state, returnUnleashedToBag(getColony(state), stalker, undefined, state.gameMode.alienRace));
   },
   removeUnleashed: (stalker) => {
     const state = get();
@@ -595,16 +623,19 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     state.updateGame({ round });
     playClick();
   },
-  nextEventStep: (rng) => {
+  nextEventStep: (rng, autoDoc) => {
     const state = get();
     const { eventStepResult, ...round } = state.round;
     if (eventStepResult?.step === "colony-development" && eventStepResult.queenOutcome === "check-occupancy") return;
     const nextRound = advanceEventStep(round);
     if (nextRound === round) return;
     if (!eventStepResult && requiresResolution(state, round.eventStep)) {
-      return applyEventStep(state, round.eventStep, nextRound, rng);
+      return applyEventStep(state, round.eventStep, nextRound, rng, autoDoc);
     }
-    state.updateGame({ round: { ...nextRound, lastStepSummary: [] } });
+    state.updateGame({
+      round: { ...nextRound, lastStepSummary: [] },
+      ...getAutoDocChanges(state, nextRound, autoDoc),
+    });
     playClick();
   },
   resolveEventStep: (step, rng) => {
@@ -628,11 +659,11 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
     if (outcome === "encounter") playEncounter();
     else playClick();
   },
-  continueEventStep: (step) => {
+  continueEventStep: (step, autoDoc) => {
     const state = get();
     const { round } = state;
     if (round.eventStep !== step || (!round.eventStepResult && requiresResolution(state, step))) return;
-    state.nextEventStep();
+    state.nextEventStep(undefined, autoDoc);
   },
   enterCssPod: (podId, playerId) => {
     const state = get();
@@ -693,7 +724,7 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
   resetGame: () => set({ ...initialState(), history: [] }),
 }), {
   name: "nemesis-lockdown-assistant:v1",
-  version: 9,
+  version: 10,
   storage: createJSONStorage(() => window.localStorage, {
     // JSON encodes empty array slots as null, including in Undo snapshots.
     reviver: (key, value: unknown) => key === "players" && Array.isArray(value)
@@ -701,13 +732,24 @@ export const useGameStore = create<GameStore>()(persist((set, get) => ({
       : value,
   }),
   migrate: (persisted, version) => {
+    if (version === 9) {
+      const state = persisted as GameBeforeModes;
+      return {
+        ...state,
+        gameMode: DEFAULT_GAME_MODE,
+        history: state.history.map((previous) => ({ ...previous, gameMode: DEFAULT_GAME_MODE })),
+      };
+    }
     if (version === 8) {
       const state = persisted as GameBeforeEndGameWizard;
       return {
         ...defaultPreferences,
         ...state,
+        gameMode: DEFAULT_GAME_MODE,
         endgame: createInitialEndGameWizard(),
-        history: state.history.map((previous) => ({ ...previous, endgame: createInitialEndGameWizard() })),
+        history: state.history.map((previous) => ({
+          ...previous, gameMode: DEFAULT_GAME_MODE, endgame: createInitialEndGameWizard(),
+        })),
       };
     }
     const state = persisted as LegacyGame;

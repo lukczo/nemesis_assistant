@@ -17,6 +17,30 @@ function expectCompletePool(state: ContingencyState) {
 }
 
 describe("contingency plans", () => {
+  it("starts cooperative games with one public neutral token and no private tokens", () => {
+    const state = createInitialContingencyState([1, 4], noSwap, true);
+    expect(state.activePlan).toBe("save-all");
+    expect(state.activePlanRevealed).toBe(false);
+    expect(state.playerPlans).toEqual({});
+    expect(state.neutralPool).toHaveLength(6);
+    expect(state.revealedNeutralPlans).toEqual(["kill-isolation"]);
+    expect(createInitialContingencyState([1, 4], () => 0, true).revealedNeutralPlans)
+      .not.toEqual(state.revealedNeutralPlans);
+    expectCompletePool(state);
+  });
+
+  it("reveals further cooperative draws publicly and skips already revealed tokens", () => {
+    const state = Object.freeze(createInitialContingencyState([1, 4], noSwap, true));
+    const next = takePlanFromNeutralPool(state, 4, () => 0);
+    expect(next.revealedNeutralPlans).toEqual(["kill-isolation", "kill-css"]);
+    expect(next.neutralPool).toBe(state.neutralPool);
+    expect(next.playerPlans).toEqual({});
+    expect(returnPlayerPlansToNeutral(next, 4)).toBe(next);
+    const fullyRevealed = { ...next, revealedNeutralPlans: next.neutralPool };
+    expect(takePlanFromNeutralPool(fullyRevealed, 4, noSwap)).toBe(fullyRevealed);
+    expectCompletePool(next);
+  });
+
   it.each([
     { playerIds: [4], perPlayer: 1, remaining: 5 },
     { playerIds: [1, 4], perPlayer: 2, remaining: 2 },

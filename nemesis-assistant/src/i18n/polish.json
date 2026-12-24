@@ -18,27 +18,72 @@
   "home": "Strona startowa",
   "next": "Dalej",
   "back": "Wróć",
+  "setupFlow": {
+    "title": "Etapy przygotowania rozgrywki",
+    "board": "Plansza",
+    "preparation": "Przygotowanie graczy",
+    "players": "Gracze",
+    "checklist": "Lista przygotowań",
+    "checklistProgress": "Gotowe: {{checked}} z {{total}}",
+    "preparePlayers": "Przygotuj graczy",
+    "enterPlayers": "Dodaj graczy",
+    "startGame": "Rozpocznij grę"
+  },
+  "gameMode": {
+    "title": "Warianty rozgrywki",
+    "cooperative": "Pełna kooperacja",
+    "alienRace": "Rasa obcych",
+    "nightstalkers": "Nocni Łowcy",
+    "intruders": "Intruzi",
+    "adultIntruder": "Dorosły intruz",
+    "boardSide": "Strona planszy",
+    "standard": "Standardowa baza",
+    "coopObjectives": "Dobierz po jednej jawnej karcie celu solo/kooperacyjnego na gracza.",
+    "coopContingencies": "Aplikacja wylosuje tajny obowiązujący plan awaryjny i ujawni wszystkim jeden żeton z puli neutralnej.",
+    "intruderWeaknessSetup": "Użyj planszy Laboratorium Intruzów. Usuń z puli Wrażliwość na ogień i Wrażliwość na fosforany przed wyłożeniem trzech zakrytych kart słabości."
+  },
+  "autoDoc": {
+    "title": "AutoDoc w Ambulatorium",
+    "conditions": "Zaznacz postacie, których żetony zwłok znajdują się w Ambulatorium. W pomieszczeniu nie może być znacznika awarii ani obcego.",
+    "healing": "Na początku rundy ustaw figurki wskrzeszonych postaci w Ambulatorium, usuń ich powierzchowne rany i opatrz wszystkie głębokie rany."
+  },
+  "marsSurface": {
+    "title": "Powierzchnia Marsa",
+    "setupBoard": "Połóż planszę stroną Powierzchni Marsa do góry.",
+    "crossroads": "Na skrzyżowaniach nie umieszcza się znaczników pożaru ani awarii. Ścieżki nie mają numerów ani znaczników szmerów. Każde skrzyżowanie łączy się ze wszystkimi obszarami. Wynik liczbowy rzutu na szmery wskazuje obszar, w którym należy położyć znacznik.",
+    "areas": "Obszary działają jak korytarze techniczne i łączą się z jednym budynkiem. Obszar 3 nie łączy się z żadnym budynkiem. Efekty wymieniające wprost korytarze techniczne nie działają na obszary.",
+    "roll": "Rzuć kością Powierzchni Marsa (k12)",
+    "result": "Wynik: {{face}}",
+    "faces": {
+      "silence": "Cisza",
+      "danger": "Niebezpieczeństwo",
+      "surface": "Dobierz kartę Powierzchni Marsa"
+    }
+  },
   "setup_map": {
-    "title": "SETUP01",
-    "step1": "Plansza na stole.",
-    "step2": "Kafelki pomieszczeń na planszy.",
-    "step3": "Żetony eksploracji na kafelkach",
-    "step4": "żetony bramy głównej, łazika i windy na planszy.",
-    "step5": "Zasilania na planszy i żetonie windy",
+    "title": "Przygotuj planszę",
+    "step1": "Połóż planszę na stole.",
+    "step2": "Rozłóż kafelki pomieszczeń na planszy.",
+    "step3": "Połóż żetony eksploracji na kafelkach.",
+    "step4": "Połóż żetony bramy głównej, łazika i windy na planszy.",
+    "step5": "Rozłóż żetony zasilania na planszy i żetonie windy.",
     "step6": "Aplikacja rozłoży zakryte żetony SWC na swoim torze czasu."
   },
   "setup_players": {
-    "title": "SETUP02",
-    "step1": "Rozdaj po 2 cele graczom",
+    "title": "Przygotuj graczy",
+    "step1": "Rozdaj każdemu graczowi po 2 karty celów.",
     "step2": "Rozdaj graczom zakryte żetony planów awaryjnych.",
-    "step3": "Połóż obowiązujący żeton planu awaryjnego",
-    "step4": "Wybierz postaci"
+    "step3": "Połóż obowiązujący żeton planu awaryjnego.",
+    "step4": "Wybierzcie postacie."
   },
   "add_players": {
-    "title": "Gracze",
+    "title": "Dodaj graczy i postacie",
+    "add_player": "Dodaj gracza",
+    "slot": "Gracz {{number}}",
     "choose_character": "Wybierz postać",
     "remove_player": "Usuń gracza",
-    "starting_conditions": "Pomieszczenie startowe — {{room}}. Wiedza startowa — {{knowledge}}.",
+    "starting_room": "Pomieszczenie startowe",
+    "starting_knowledge": "Wiedza startowa",
     "starting_rooms": {
       "isolation": "Izolatka",
       "storage": "Magazyn"
@@ -177,6 +222,7 @@
     "attacks": {
       "target": "Wybierz postać w pomieszczeniu Łowcy z najmniejszą liczbą kart akcji na ręce. Remis rozstrzyga kolejność graczy.",
       "card": "Dobierz kartę ataku i rozpatrz ją, jeśli symbol pasuje do atakującego Łowcy.",
+      "intruderCard": "Dobierz kartę ataku intruza i rozpatrz ją, jeśli symbol pasuje do atakującego intruza.",
       "darkness": "W ciemności rozpatrz też dodatkowy efekt z ramki „W ciemności”.",
       "helper": "Pomocnik wyboru celu",
       "candidates": "Wpisz liczbę kart akcji graczy w pomieszczeniu Łowcy. Pozostałe pola zostaw puste. Kolejność graczy odpowiada kolejności miejsc w aplikacji.",
@@ -184,6 +230,12 @@
       "chooseFirstPlayer": "Wybierz gracza",
       "outsideRoom": "Poza pomieszczeniem",
       "selected": "Łowca atakuje gracza {{player}} (liczba kart na ręce: {{cards}})."
+    },
+    "intruders": {
+      "alien-attacks": "Ataki intruzów",
+      "colony-development": "Kolonia intruzów",
+      "larva": "Usuń żeton larwy i dodaj żeton dorosłego intruza do worka.",
+      "blank": "Pusty żeton wrócił do worka. Dodano żeton dorosłego intruza."
     },
     "fireReminder": "Zadaj 1 obrażenie każdemu Nocnemu Łowcy w pomieszczeniu z pożarem.",
     "card": {
@@ -329,6 +381,8 @@
     "secretUntilEnd": "Tajny do końca gry",
     "revealActive": "Odsłoń obowiązujący plan",
     "neutralPool": "Pula neutralna",
+    "publicPlans": "Jawne żetony z puli neutralnej",
+    "revealNeutral": "Ujawnij żeton z puli neutralnej (Centrum szybkiego reagowania)",
     "tokenCount_one": "{{count}} żeton",
     "tokenCount_few": "{{count}} żetony",
     "tokenCount_many": "{{count}} żetonów",
@@ -389,6 +443,10 @@
     "resolve": "Rozegraj spotkanie",
     "removeNoise": "Usuń znaczniki szmerów z korytarzy prowadzących do pomieszczenia, w tym z korytarzy technicznych, jeśli jest do nich wejście.",
     "placeStalker": "Umieść figurkę Łowcy w pomieszczeniu spotkania.",
+    "drawIntruder": "Dobierz intruza",
+    "placeIntruder": "Umieść figurkę intruza w pomieszczeniu spotkania.",
+    "intruderAttackCard": "Dobierz kartę ataku intruza dla postaci, która wywołała spotkanie. Rozpatrz efekt, jeśli symbol pasuje do intruza.",
+    "intruderAdultAdded": "Do worka dodano żeton dorosłego intruza.",
     "upperValue": "Światło. Obowiązuje górna liczba na żetonie.",
     "lowerValue": "Ciemność. Obowiązuje dolna liczba na żetonie.",
     "comparison": "Karty na ręce ({{cards}}) · próg żetonu ({{threshold}})",
@@ -403,6 +461,7 @@
     "bag_count": "Żetony w worku: {{count}} (puste: {{blankCount}})",
     "on_board": "Na planszy (Uwolnieni)",
     "empty_board": "Na planszy nie ma Nocnych Łowców.",
+    "emptyIntruderBoard": "Na planszy nie ma intruzów.",
     "empty_bag": "Worek jest pusty.",
     "drawn": "Wylosowano:",
     "blank": "Wylosowano pusty żeton. Żaden Nocny Łowca się nie pojawia.",

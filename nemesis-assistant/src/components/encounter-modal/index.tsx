@@ -17,6 +17,7 @@ export const EncounterModal = ({ nest = false }: { nest?: boolean }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const outcome = useRef<HTMLDivElement>(null);
   const zones = useGameStore((state) => state.power.zones);
+  const intruders = useGameStore((state) => state.gameMode.alienRace === "intruders");
   const triggerEncounter = useGameStore((state) => state.triggerEncounter);
   const hasTokens = useGameStore((state) => state.bag.length > 0);
   const [zone, setZone] = useState<PowerZoneId>("S-01");
@@ -48,7 +49,7 @@ export const EncounterModal = ({ nest = false }: { nest?: boolean }) => {
         disabled={!hasTokens}
         onClick={open}
       >
-        {t(nest ? "players_stage.draw_stalker" : "encounter.open")}
+        {t(nest ? (intruders ? "encounter.drawIntruder" : "players_stage.draw_stalker") : "encounter.open")}
       </button>
       {createPortal(
         <dialog
@@ -68,13 +69,13 @@ export const EncounterModal = ({ nest = false }: { nest?: boolean }) => {
               {result.type === "stalker" && (
                 <>
                   <div className={cls.stalker}>
-                    <img src={stalkerArtwork[result.token.kind]} alt="" />
+                    {!intruders && <img src={stalkerArtwork[result.token.kind]} alt="" />}
                     <div>
-                      <h3>{t(`stalkers.${result.token.kind}`)}</h3>
-                      <p>{t("encounter.placeStalker")}</p>
+                      <h3>{t(intruders && result.token.kind === "adult" ? "gameMode.adultIntruder" : `stalkers.${result.token.kind}`)}</h3>
+                      <p>{t(intruders ? "encounter.placeIntruder" : "encounter.placeStalker")}</p>
                     </div>
                   </div>
-                  <p>{t(result.isDark ? "encounter.lowerValue" : "encounter.upperValue")}</p>
+                  {!intruders && <p>{t(result.isDark ? "encounter.lowerValue" : "encounter.upperValue")}</p>}
                   <p className={cls.comparison}>{t("encounter.comparison", {
                     cards: formatHand(result.handSize),
                     threshold: result.threshold,
@@ -82,15 +83,15 @@ export const EncounterModal = ({ nest = false }: { nest?: boolean }) => {
                   <p className={clsx(cls.banner, result.surpriseAttack ? cls.attack : cls.safe)}>
                     {t(result.surpriseAttack ? "encounter.attack" : "encounter.safe")}
                   </p>
-                  {result.surpriseAttack && <p>{t("encounter.attackCard")}</p>}
-                  {result.surpriseAttack && result.isDark && <p>{t("eventPhase.attacks.darkness")}</p>}
+                  {result.surpriseAttack && <p>{t(intruders ? "encounter.intruderAttackCard" : "encounter.attackCard")}</p>}
+                  {result.surpriseAttack && !intruders && result.isDark && <p>{t("eventPhase.attacks.darkness")}</p>}
                 </>
               )}
               {result.type === "blank" && (
                 <>
                   <h3>{t("eventPhase.colony.blank")}</h3>
                   <p>{t("encounter.blankNoise")}</p>
-                  {result.addedAdultOnLastBlank && <p>{t("encounter.adultAdded")}</p>}
+                  {result.addedAdultOnLastBlank && <p>{t(intruders ? "encounter.intruderAdultAdded" : "encounter.adultAdded")}</p>}
                 </>
               )}
               {result.type === "empty" && <p>{t("colony.empty_bag")}</p>}
@@ -101,41 +102,43 @@ export const EncounterModal = ({ nest = false }: { nest?: boolean }) => {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (handSize !== undefined && hasTokens) {
-                  setResult(triggerEncounter({ isDark, handSize }));
+                  setResult(triggerEncounter({ isDark: !intruders && isDark, handSize }));
                 }
               }}
             >
               <p>{t("encounter.removeNoise")}</p>
-              <label className={cls.field}>
-                {t("encounter.zone")}
-                <select
-                  value={zone}
-                  onChange={(event) => {
-                    setZone(event.currentTarget.value as PowerZoneId);
-                    setDarknessOverride(undefined);
-                  }}
-                >
-                  {POWER_ZONE_IDS.map((zoneId) => (
-                    <option key={zoneId} value={zoneId}>
-                      {t(`powerZones.${zoneId}.name`)} · {t(zones[zoneId].isActive ? "encounter.light" : "encounter.dark")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className={cls.lighting}>
-                <label className={cls.switch}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={isDark}
-                    onChange={(event) => setDarknessOverride(event.currentTarget.checked)}
-                  />
-                  {t("encounter.inDarkness")}
+              {!intruders && <>
+                <label className={cls.field}>
+                  {t("encounter.zone")}
+                  <select
+                    value={zone}
+                    onChange={(event) => {
+                      setZone(event.currentTarget.value as PowerZoneId);
+                      setDarknessOverride(undefined);
+                    }}
+                  >
+                    {POWER_ZONE_IDS.map((zoneId) => (
+                      <option key={zoneId} value={zoneId}>
+                        {t(`powerZones.${zoneId}.name`)} · {t(zones[zoneId].isActive ? "encounter.light" : "encounter.dark")}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-                {darknessOverride !== undefined && (
-                  <button type="button" onClick={() => setDarknessOverride(undefined)}>{t("encounter.useZone")}</button>
-                )}
-              </div>
+                <div className={cls.lighting}>
+                  <label className={cls.switch}>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={isDark}
+                      onChange={(event) => setDarknessOverride(event.currentTarget.checked)}
+                    />
+                    {t("encounter.inDarkness")}
+                  </label>
+                  {darknessOverride !== undefined && (
+                    <button type="button" onClick={() => setDarknessOverride(undefined)}>{t("encounter.useZone")}</button>
+                  )}
+                </div>
+              </>}
               <fieldset className={cls.handField}>
                 <legend>{t("encounter.handSize")}</legend>
                 <div className={cls.handSizes}>

@@ -10,6 +10,7 @@ export const LabPanel = () => {
   const { t } = useTranslation();
   const id = useId();
   const lab = useGameStore((state) => state.lab);
+  const alienRace = useGameStore((state) => state.gameMode.alienRace);
   const players = useGameStore((state) => state.players);
   const adjustEggs = useGameStore((state) => state.adjustEggsInNest);
   const setNestDiscovered = useGameStore((state) => state.setNestDiscovered);
@@ -22,7 +23,7 @@ export const LabPanel = () => {
   const playerName = (player: Player) => player.name || t("css.player", { number: player.id + 1 });
   const access = activePlayers.map((player) => ({
     player,
-    unlocked: getUnlockedWeaknessesForPlayer(lab, player),
+    unlocked: getUnlockedWeaknessesForPlayer(lab, player, alienRace),
   }));
 
   useEffect(() => useGameStore.subscribe((state, previous) => {
@@ -63,7 +64,7 @@ export const LabPanel = () => {
               <li key={slot.slotIndex} className={cls.card} data-discovered={slot.discovered}>
                 <h4>{t(slot.labelKey)}</h4>
                 <p className={cls.state}>{t(slot.discovered ? "lab.revealed" : "lab.hidden")}</p>
-                <p>{t("lab.requiredKnowledge", { level: slot.requiredKnowledge })}</p>
+                {alienRace === "nightstalkers" && <p>{t("lab.requiredKnowledge", { level: slot.requiredKnowledge })}</p>}
                 <p>{names.length ? t("lab.eligiblePlayers", {
                   players: names.join(", "),
                   interpolation: { escapeValue: false },

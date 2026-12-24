@@ -16,6 +16,7 @@ const StalkerThumbnail = ({ stalker }: { stalker: NightStalker }) => (
 export const Nest = () => {
   const { t } = useTranslation();
   const bag = useGameStore((state) => state.bag);
+  const intruders = useGameStore((state) => state.gameMode.alienRace === "intruders");
   const unleashed = useGameStore((state) => state.unleashedStalkers);
   const addTokenToBag = useGameStore((state) => state.addTokenToBag);
   const returnUnleashedToBag = useGameStore((state) => state.returnUnleashedToBag);
@@ -35,8 +36,9 @@ export const Nest = () => {
     action(stalker);
   };
 
+  const alienName = (kind: NightStalker) => t(intruders && kind === "adult" ? "gameMode.adultIntruder" : `stalkers.${kind}`);
   const stalkerCount = (stalker: NightStalker) =>
-    t("colony.stalker_count", { stalker: t(`stalkers.${stalker}`), count: onBoardCounts[stalker] });
+    t("colony.stalker_count", { stalker: alienName(stalker), count: onBoardCounts[stalker] });
 
   return (
     <section className={cls.container} aria-label={t("stalkers.nest") ?? undefined}>
@@ -53,12 +55,12 @@ export const Nest = () => {
         <section className={cls.board}>
           <h3>{t("colony.on_board")}</h3>
           {onBoard.length === 0 ? (
-            <p className={cls.empty}>{t("colony.empty_board")}</p>
+            <p className={cls.empty}>{t(intruders ? "colony.emptyIntruderBoard" : "colony.empty_board")}</p>
           ) : (
             <ul className={cls.boardSummary}>
               {onBoard.map((stalker) => (
                 <li key={stalker}>
-                  <StalkerThumbnail stalker={stalker} />
+                  {!intruders && <StalkerThumbnail stalker={stalker} />}
                   {stalkerCount(stalker)}
                 </li>
               ))}
@@ -83,11 +85,11 @@ export const Nest = () => {
             <section>
               <h3>{t("colony.add_to_bag")}</h3>
               <p className={cls.bagCount} role="status">{bagLabel}</p>
-              <div className={cls.addActions}>
+              <div className={cls.addActions} data-intruders={intruders}>
                 {nightStalkersTypes.map((stalker) => (
                   <button type="button" key={stalker} onClick={() => addTokenToBag(stalker)}>
-                    <span className={cls.tileArtwork}><StalkerThumbnail stalker={stalker} /></span>
-                    {t(`stalkers.${stalker}`)}
+                    {!intruders && <span className={cls.tileArtwork}><StalkerThumbnail stalker={stalker} /></span>}
+                    {alienName(stalker)}
                   </button>
                 ))}
               </div>
@@ -95,14 +97,14 @@ export const Nest = () => {
             <section>
               <h3 ref={boardHeading} tabIndex={-1}>{t("colony.on_board")}</h3>
               {onBoard.length === 0 ? (
-                <p className={cls.empty}>{t("colony.empty_board")}</p>
+                <p className={cls.empty}>{t(intruders ? "colony.emptyIntruderBoard" : "colony.empty_board")}</p>
               ) : (
-                <ul className={cls.boardActions}>
+                <ul className={cls.boardActions} data-intruders={intruders}>
                   {onBoard.map((stalker) => {
                     const labelId = `${id}-${stalker}`;
                     return (
                       <li key={stalker}>
-                        <div className={cls.tileArtwork}><StalkerThumbnail stalker={stalker} /></div>
+                        {!intruders && <div className={cls.tileArtwork}><StalkerThumbnail stalker={stalker} /></div>}
                         <div className={cls.boardEntry}>
                           <p id={labelId}>{stalkerCount(stalker)}</p>
                           <div className={cls.actions}>

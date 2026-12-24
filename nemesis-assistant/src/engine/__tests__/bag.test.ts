@@ -21,6 +21,17 @@ function frozenColony(kinds: BagTokenKind[], unleashed: ColonyState["unleashed"]
 }
 
 describe("createInitialBag", () => {
+  it("uses single-value Intruder tokens and selects them from the supply without replacement", () => {
+    const bag = createInitialBag(2, "intruders", () => 0);
+    expect(getBagSummary(bag).counts).toEqual({ blank: 1, larva: 4, creeper: 1, adult: 5, breeder: 0, queen: 1 });
+    expect(bag.filter((token) => getTokenKind(token) === "adult")).toEqual([
+      ...Array.from({ length: 4 }, () => ({ kind: "adult", surprise: 2 })),
+      { kind: "adult", surprise: 3 },
+    ]);
+    expect(bag.every((token) => token === "blank" || "surprise" in token)).toBe(true);
+    expect(createInitialBag(2, "intruders", () => 0.99)).not.toEqual(bag);
+  });
+
   it.each([[1, 4], [2, 5], [5, 8]])("sets up the bag for %i players", (players, adults) => {
     const bag = createInitialBag(players);
 
@@ -30,6 +41,17 @@ describe("createInitialBag", () => {
       nonBlankCount: 9 + players,
     });
   });
+});
+
+it("keeps replenished, evolved and returned Intruders single-valued", () => {
+  const intruderBag: ColonyState = { bag: ["blank", { kind: "creeper", surprise: 1 }], unleashed: ["queen"] };
+  const rng = () => 0;
+  expect(addTokenToBag(intruderBag, "adult", rng, "intruders").bag.at(-1)).toEqual({ kind: "adult", surprise: 2 });
+  expect(replenishAfterLastBlank({ ...intruderBag, bag: ["blank"] }, rng, "intruders").bag)
+    .toEqual(["blank", { kind: "adult", surprise: 2 }]);
+  expect(developColony(intruderBag, () => 0.99, "intruders").nextState.bag)
+    .toEqual(["blank", { kind: "breeder", surprise: 4 }]);
+  expect(returnUnleashedToBag(intruderBag, "queen", rng, "intruders").bag.at(-1)).toEqual({ kind: "queen", surprise: 4 });
 });
 
 describe("drawForEncounter", () => {

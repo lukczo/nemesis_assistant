@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CHARACTER_CONFIG, getAvailableCharacters } from "../../engine/players";
 import type { CharacterClasses, Player } from "../../engine/players";
 import { useGameStore } from "../../store/game-store";
-import { Button } from "../button";
+import { CHARACTER_IMAGES } from "../character-artwork";
 import cls from "./index.module.css";
 
 type CharacterSelectProps = {
@@ -19,49 +19,62 @@ function CharacterSelect({ slotIndex, player, availableCharacters }: CharacterSe
   const character = player?.character;
   const config = character ? CHARACTER_CONFIG[character] : undefined;
   const options = character ? [character, ...availableCharacters] : availableCharacters;
-  const nameLabel = t("enter_player_name") ?? undefined;
+  const portrait = character ? CHARACTER_IMAGES[character] : undefined;
+  const headingId = `player-slot-${slotIndex}`;
 
   return (
     <form
-      className={clsx(cls["character-tile"], character && cls[character])}
+      className={clsx(cls.card, !player && cls.empty, character && cls[character])}
+      aria-labelledby={headingId}
       onSubmit={(event) => event.preventDefault()}
     >
-      <label>
+      <header className={cls.header}>
+        <div className={cls.portrait} aria-hidden="true">
+          {portrait ? <img src={portrait} alt="" /> : <span>{player ? slotIndex + 1 : "+"}</span>}
+        </div>
+        <h2 id={headingId}>
+          {player ? t("add_players.slot", { number: slotIndex + 1 }) : t("add_players.add_player")}
+        </h2>
+      </header>
+      <label className={cls.field}>
+        {t("characters.name")}
         <input
-          className={cls.input}
           type="text"
-          aria-label={nameLabel}
-          placeholder={nameLabel}
+          autoComplete="off"
           value={player?.name ?? ""}
           onChange={(event) => upsertPlayer(slotIndex, { name: event.currentTarget.value })}
         />
-        <span className={cls.separator} />
       </label>
-      <select
-        className={cls.select}
-        aria-label={t("characters.class") ?? undefined}
-        value={character ?? ""}
-        onChange={(event) => upsertPlayer(slotIndex, {
-          character: event.currentTarget.value as CharacterClasses,
-        })}
-      >
-        <option value="" disabled>{t("add_players.choose_character")}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>{t(`characters.${option}`)}</option>
-        ))}
-      </select>
-      {config && (
-        <p>
-          {t("add_players.starting_conditions", {
-            room: t(`add_players.starting_rooms.${config.startingRoom}`),
-            knowledge: config.startingKnowledge,
+      <label className={cls.field}>
+        {t("characters.class")}
+        <select
+          value={character ?? ""}
+          onChange={(event) => upsertPlayer(slotIndex, {
+            character: event.currentTarget.value as CharacterClasses,
           })}
-        </p>
+        >
+          <option value="" disabled>{t("add_players.choose_character")}</option>
+          {options.map((option) => (
+            <option key={option} value={option}>{t(`characters.${option}`)}</option>
+          ))}
+        </select>
+      </label>
+      {config && (
+        <dl className={cls.conditions}>
+          <div>
+            <dt>{t("add_players.starting_room")}</dt>
+            <dd>{t(`add_players.starting_rooms.${config.startingRoom}`)}</dd>
+          </div>
+          <div>
+            <dt>{t("add_players.starting_knowledge")}</dt>
+            <dd>{config.startingKnowledge}</dd>
+          </div>
+        </dl>
       )}
       {player && (
-        <Button type="button" onClick={() => removePlayer(slotIndex)}>
+        <button className={cls.remove} type="button" onClick={() => removePlayer(slotIndex)}>
           {t("add_players.remove_player")}
-        </Button>
+        </button>
       )}
     </form>
   );
